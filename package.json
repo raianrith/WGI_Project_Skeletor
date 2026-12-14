@@ -5,10 +5,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types --test lib/closed-won.test.ts"
+    "test": "node --experimental-strip-types --test lib/closed-won.test.ts lib/comparison-range.test.ts lib/ui-select.test.ts lib/paid/insights.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-popover": "^1.3.4",
+    "framer-motion": "^15.0.2",
     "lucide-react": "^1.91.0",
     "next": "^15.5.4",
     "react": "^19.1.1",

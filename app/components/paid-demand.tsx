@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { animate, AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowUp, ChevronDown, Lightbulb } from "lucide-react";
 import { useAudience } from "@/lib/audience";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/paid";
 import { divide, formatCents, formatPercent } from "@/lib/history";
 import { fileBounds } from "@/lib/file-bounds";
+import { barStagger, duration, easeInOut, easeOut, stagger } from "@/lib/motion";
 import { clients, type ClientId } from "@/lib/sample";
 import { barSlot, compactCurrency, niceTicks } from "./ui/chart-axis";
 import { Card } from "./ui/card";
@@ -67,6 +69,8 @@ export function PaidDemand() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [picked, setPicked] = useState<string | null>(null);
   const [focus, setFocus] = useState<InsightFocus | null>(null);
+  const [pulse, setPulse] = useState<string | null>(null);
+  const reduced = useReducedMotion();
   const titleId = useId();
 
   const reports = dataIds.map((id) => paidSpanReport(id, period.current, period.previous, period.platforms, period.grain));
@@ -138,25 +142,24 @@ export function PaidDemand() {
 
   return (
     <div className="paid-demand">
-      <section className="ui-section" aria-label="What paid produced">
-        <h2>What paid produced</h2>
+      <PaidSection index={0} label="What paid produced" title="What paid produced">
         <div className="paid-summary">
           <Card>
             <div className="paid-band">
               <p className="paid-band-label">In the ad platforms</p>
               <div className="paid-band-grid">
-                <SummaryStat label="Spend" value={paidMoney(now.cost)} delta={percentDelta(likeNow.cost, likeThen.cost)} sense={paidDeltaSense.cost} />
-                <SummaryStat label="Clicks" value={countOrDash(clicks)} delta={percentDelta(likeNow.clicks, likeThen.clicks)} sense={paidDeltaSense.clicks} rate={cpc == null ? "" : `${formatCents(cpc)} per click`} />
-                <SummaryStat label="Conversions" value={countOrDash(conversions)} delta={percentDelta(likeNow.conversions, likeThen.conversions)} sense={paidDeltaSense.conversions} rate={convRate == null ? "" : `${(convRate * 100).toFixed(1)}% of clicks`} />
+                <SummaryStat label="Spend" amount={now.cost} format={paidMoney} delta={percentDelta(likeNow.cost, likeThen.cost)} sense={paidDeltaSense.cost} band={0} />
+                <SummaryStat label="Clicks" amount={clicks} format={(value) => count(Math.round(value))} delta={percentDelta(likeNow.clicks, likeThen.clicks)} sense={paidDeltaSense.clicks} rate={cpc == null ? "" : `${formatCents(cpc)} per click`} band={0} />
+                <SummaryStat label="Conversions" amount={conversions} format={(value) => count(Math.round(value))} delta={percentDelta(likeNow.conversions, likeThen.conversions)} sense={paidDeltaSense.conversions} rate={convRate == null ? "" : `${(convRate * 100).toFixed(1)}% of clicks`} band={0} />
               </div>
             </div>
             <div className="paid-band">
               <p className="paid-band-label">In HubSpot</p>
               <div className="paid-band-grid">
-                <SummaryStat label="Contacts" value={showCrm ? count(crm.contacts) : "—"} delta={contactDelta} sense={paidDeltaSense.contacts} />
-                <SummaryStat label="With a deal" value={showCrm ? count(crm.deals) : "—"} delta={dealDelta} sense={paidDeltaSense.contactsWithDeal} rate={dealRate == null ? "" : `${(dealRate * 100).toFixed(1)}% of contacts`} />
-                <SummaryStat label="Pipeline after click" value={pipelineNow == null ? "—" : summaryMoney(pipelineNow)} title={pipelineNow != null && Math.abs(pipelineNow) >= 100_000 ? paidMoney(pipelineNow) : undefined} delta={pipelineDelta} sense={paidDeltaSense.pipeline} rate={avgDeal == null ? "" : `${compactCurrency(avgDeal)} avg per deal`} />
-                <SummaryStat label="Closed-won" value={wonNow == null ? "—" : summaryMoney(wonNow)} title={wonNow != null && Math.abs(wonNow) >= 100_000 ? paidMoney(wonNow) : undefined} delta={wonDelta} sense={paidDeltaSense.won} />
+                <SummaryStat label="Contacts" amount={showCrm ? crm.contacts : null} format={(value) => count(Math.round(value))} delta={contactDelta} sense={paidDeltaSense.contacts} band={1} />
+                <SummaryStat label="With a deal" amount={showCrm ? crm.deals : null} format={(value) => count(Math.round(value))} delta={dealDelta} sense={paidDeltaSense.contactsWithDeal} rate={dealRate == null ? "" : `${(dealRate * 100).toFixed(1)}% of contacts`} band={1} />
+                <SummaryStat label="Pipeline after click" amount={pipelineNow} format={summaryMoney} title={pipelineNow != null && Math.abs(pipelineNow) >= 100_000 ? paidMoney(pipelineNow) : undefined} delta={pipelineDelta} sense={paidDeltaSense.pipeline} rate={avgDeal == null ? "" : `${compactCurrency(avgDeal)} avg per deal`} band={1} />
+                <SummaryStat label="Closed-won" amount={wonNow} format={summaryMoney} title={wonNow != null && Math.abs(wonNow) >= 100_000 ? paidMoney(wonNow) : undefined} delta={wonDelta} sense={paidDeltaSense.won} band={1} />
               </div>
             </div>
             <div className="paid-band paid-efficiency">
@@ -171,9 +174,10 @@ export function PaidDemand() {
           </Card>
         </div>
         {added ? <p className="paid-change-note">{added}</p> : null}
-      </section>
+      </PaidSection>
 
       {insights.length ? (
+        <PaidSection index={1} label="Insights" title="" hold>
         <div className="paid-insights" aria-label="Insights">
           {insights.map((item) => (
             <Card key={item.id}>
@@ -184,7 +188,7 @@ export function PaidDemand() {
                 onMouseLeave={() => setFocus(null)}
                 onFocus={() => setFocus(item.focus)}
                 onBlur={() => setFocus(null)}
-                onClick={() => revealInsight(item.focus)}
+                onClick={() => revealInsight(item.focus, setPulse)}
               >
                 <Lightbulb size={16} aria-hidden="true" />
                 <span>{item.text}</span>
@@ -192,24 +196,22 @@ export function PaidDemand() {
             </Card>
           ))}
         </div>
+        </PaidSection>
       ) : null}
 
-      <section className="ui-section" aria-label="Platform comparison">
-        <h2>Platform comparison</h2>
+      <PaidSection index={2} label="Platform comparison" title="Platform comparison">
         <Card>
           <Comparison platforms={visible} showTotal={visible.length > 1} showCrm={showCrm} funnels={funnels} likeNow={likeNow} likeThen={likeThen} all={now} focus={focus} freshWhen={addedWhen(period.current)} />
         </Card>
-      </section>
+      </PaidSection>
 
-      <section className="ui-section" aria-label="Spend trend">
-        <h2>Spend trend</h2>
+      <PaidSection index={3} label="Spend trend" title="Spend trend">
         <Card>
           <Trend weeks={weeks} platforms={visible.map((item) => item.id)} span={period.current} clients={dataIds} />
         </Card>
-      </section>
+      </PaidSection>
 
-      <section className="ui-section" aria-label="Campaigns">
-        <h2>Campaigns</h2>
+      <PaidSection index={4} label="Campaigns" title="Campaigns">
         <Card footer={<p className="paid-foot">Contacts matched to campaigns by HubSpot ad interaction. A contact who interacted with multiple campaigns counts on each.</p>}>
           <CampaignTable
             rows={rows}
@@ -219,9 +221,10 @@ export function PaidDemand() {
             onToggle={(id) => setOpenGroups((current) => ({ ...current, [id]: current[id] === false }))}
             onOpen={setPicked}
             focus={focus}
+            pulse={pulse}
           />
         </Card>
-      </section>
+      </PaidSection>
 
       <details className="paid-about">
         <summary>About this data</summary>
@@ -233,21 +236,25 @@ export function PaidDemand() {
         </div>
       </details>
 
-      {pickedRow ? (
-        <>
-          <button type="button" className="paid-backdrop" aria-label="Close campaign details" onClick={() => setPicked(null)} />
-          <aside className="paid-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-            <header>
-              <div>
-                <h2 id={titleId}>{pickedRow.name}</h2>
-                <p className="paid-note">{platformLabel[pickedRow.platform]}</p>
-              </div>
-              <button type="button" className="paid-close" onClick={() => setPicked(null)}>Close</button>
-            </header>
-            <CampaignDrawer row={pickedRow} />
-          </aside>
-        </>
-      ) : null}
+      <AnimatePresence>
+        {pickedRow ? (
+          <Fragment key={pickedRow.key}>
+            <motion.button type="button" className="paid-backdrop" aria-label="Close campaign details" onClick={() => setPicked(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? duration.fast : duration.base }} />
+            <motion.aside className="paid-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId} initial={reduced ? { opacity: 0 } : { x: "100%" }} animate={reduced ? { opacity: 1 } : { x: 0 }} exit={reduced ? { opacity: 0 } : { x: "100%" }} transition={{ duration: reduced ? duration.fast : duration.base, ease: easeOut }}>
+              <header>
+                <div>
+                  <h2 id={titleId}>{pickedRow.name}</h2>
+                  <p className="paid-note">{platformLabel[pickedRow.platform]}</p>
+                </div>
+                <button type="button" className="paid-close" onClick={() => setPicked(null)}>Close</button>
+              </header>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduced ? 0 : 0.08, duration: reduced ? duration.fast : duration.base }}>
+                <CampaignDrawer row={pickedRow} />
+              </motion.div>
+            </motion.aside>
+          </Fragment>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -322,7 +329,7 @@ function Comparison({
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => {
+        {rows.map((row, rowIndex) => {
           const header = row.group !== group;
           group = row.group;
           const platformValues = columns.map((column) => ({ id: column.id, value: row.pick(column.current, column.previous, column.crm) }));
@@ -350,6 +357,7 @@ function Comparison({
                         fresh={false}
                         versus={column.fresh || previous == null ? "" : `vs ${row.format(previous)}`}
                         best={best === column.id}
+                        dotDelay={rowIndex * stagger}
                       />
                     </td>
                   );
@@ -375,11 +383,11 @@ function Comparison({
   );
 }
 
-function MetricCell({ value, delta, sense, versus, best }: { value: string; delta: number | null; sense: DeltaSense; fresh: boolean; versus: string; best: boolean }) {
+function MetricCell({ value, delta, sense, versus, best, dotDelay = 0 }: { value: string; delta: number | null; sense: DeltaSense; fresh: boolean; versus: string; best: boolean; dotDelay?: number }) {
   const compared = delta != null;
   return (
     <div className="paid-cell">
-      {best ? <i className="paid-dot" aria-label="Better value" /> : null}
+      {best ? <motion.i className="paid-dot" aria-label="Better value" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: duration.base, delay: dotDelay, ease: easeOut }} style={{ transformOrigin: "center" }} /> : null}
       <strong>{value}</strong>
       {compared ? <DeltaPill value={delta} sense={sense} /> : null}
       {compared && versus ? <span className="paid-vs">{versus}</span> : null}
@@ -389,6 +397,8 @@ function MetricCell({ value, delta, sense, versus, best }: { value: string; delt
 
 function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: PaidPlatformId[]; span: { from: string; to: string }; clients: ClientId[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  const reduced = useReducedMotion();
+  const firstPaint = useRef(true);
   const hatchId = `paid-hatch-${useId().replace(/:/g, "")}`;
   const order = (["google", "microsoft", "linkedin"] as PaidPlatformId[]).filter((id) => platforms.includes(id));
   const rates = weeks.map((week) => weekRate(week, order));
@@ -404,6 +414,8 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
   const bottom = 36;
   const plotW = width - left - right;
   const plotH = height - top - bottom;
+  const opening = firstPaint.current && !reduced;
+  useEffect(() => { firstPaint.current = false; }, []);
   const active = hover != null ? weeks[hover] : null;
   const activeRate = hover != null ? rates[hover] : null;
   const slot = hover != null ? barSlot(hover, weeks.length, plotW) : null;
@@ -436,21 +448,37 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
             const y = top + plotH - (tick / rateScale) * plotH;
             return <text key={`rate-${tick}`} x={width - right + 8} y={y + 4} textAnchor="start">{compactCurrency(tick)}</text>;
           })}
+          {(() => {
+            const flags = weeks.map((week) => week.from <= span.to && week.to >= span.from);
+            const first = flags.indexOf(true);
+            const last = flags.lastIndexOf(true);
+            if (first < 0) return null;
+            const start = barSlot(first, weeks.length, plotW);
+            const end = barSlot(last, weeks.length, plotW);
+            return <motion.rect x={left + first * start.band} y={top} width={(last - first) * start.band + end.band} height={plotH} fill="rgba(16, 24, 40, 0.04)" animate={{ x: left + first * start.band, width: (last - first) * start.band + end.band }} transition={{ duration: reduced ? 0 : duration.base, ease: easeInOut }} />;
+          })()}
           {weeks.map((week, index) => {
             const place = barSlot(index, weeks.length, plotW);
-            const shaded = week.from <= span.to && week.to >= span.from;
             let y = top + plotH;
+            const dim = hover != null && hover !== index;
             return (
-              <g key={week.from}>
-                {shaded ? <rect x={left + index * place.band} y={top} width={place.band} height={plotH} fill="rgba(16, 24, 40, 0.04)" /> : null}
+              <g key={week.from} opacity={dim ? 0.4 : 1} className={reduced ? undefined : "paid-week"}>
                 {order.map((id) => {
                   const amount = week.costs[id] ?? 0;
                   const bar = (amount / scale) * plotH;
                   y -= bar;
+                  const barY = y;
                   return (
                     <g key={id}>
-                      <rect x={left + place.x} y={y} width={place.bar} height={bar} fill={seriesColor[id]} />
-                      {week.partial && bar > 0 ? <rect x={left + place.x} y={y} width={place.bar} height={bar} fill={`url(#${hatchId})`} /> : null}
+                      <motion.rect
+                        x={left + place.x}
+                        width={place.bar}
+                        fill={seriesColor[id]}
+                        initial={opening ? { height: 0, y: top + plotH } : false}
+                        animate={{ height: bar, y: barY }}
+                        transition={{ duration: reduced ? 0 : duration.base, delay: opening ? index * barStagger : 0, ease: easeOut }}
+                      />
+                      {week.partial && bar > 0 ? <rect x={left + place.x} y={barY} width={place.bar} height={bar} fill={`url(#${hatchId})`} /> : null}
                     </g>
                   );
                 })}
@@ -460,11 +488,16 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
             );
           })}
           {rateSegments(rates).map((segment) => (
-            <polyline
+            <motion.polyline
               key={segment[0]}
               fill="none"
               stroke="#101828"
               strokeWidth="1.5"
+              pathLength={1}
+              strokeDasharray={1}
+              initial={opening ? { strokeDashoffset: 1 } : false}
+              animate={{ strokeDashoffset: 0 }}
+              transition={{ duration: reduced ? 0 : duration.slow, delay: opening ? weeks.length * barStagger + duration.base : 0, ease: easeInOut }}
               points={segment.map((index) => {
                 const place = barSlot(index, weeks.length, plotW);
                 const y = top + plotH - ((rates[index] ?? 0) / rateScale) * plotH;
@@ -477,16 +510,31 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
             const place = barSlot(index, weeks.length, plotW);
             const y = top + plotH - (rate / rateScale) * plotH;
             const partial = weeks[index].partial;
-            return <circle key={weeks[index].from} cx={left + place.labelX} cy={y} r="3.5" fill={partial ? "var(--bg-card)" : "#101828"} stroke="#101828" strokeWidth={partial ? 1.5 : 0} />;
+            const lineDelay = weeks.length * barStagger + duration.base;
+            return (
+              <motion.circle
+                key={weeks[index].from}
+                cx={left + place.labelX}
+                cy={y}
+                r="3.5"
+                fill={partial ? "var(--bg-card)" : "#101828"}
+                stroke="#101828"
+                strokeWidth={partial ? 1.5 : 0}
+                style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                initial={opening ? { scale: 0 } : false}
+                animate={{ scale: 1 }}
+                transition={{ duration: reduced ? 0 : duration.fast, delay: opening ? lineDelay + (index / Math.max(weeks.length - 1, 1)) * duration.slow : 0, ease: easeOut }}
+              />
+            );
           })}
         </svg>
       ) : <p className="paid-note">No weekly spend in this range.</p>}
       {active && slot ? (
-        <div className="paid-tip" style={{ left: `calc(${((left + slot.labelX) / width) * 100}% + 8px)`, top: 48 }}>
+        <motion.div key={hover} className="paid-tip" style={{ left: `calc(${((left + slot.labelX) / width) * 100}% + 8px)`, top: 48 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: duration.fast }}>
           <strong>{active.note || `Week of ${active.label}`}</strong>
           {order.map((id) => <p key={id}>{platformLabel[id]} {paidMoney(active.costs[id] ?? 0)}</p>)}
           {activeRate != null ? <p>Cost per conversion {paidMoney(activeRate)}</p> : null}
-        </div>
+        </motion.div>
       ) : null}
     </div>
   );
@@ -500,6 +548,7 @@ function CampaignTable({
   onToggle,
   onOpen,
   focus,
+  pulse,
 }: {
   rows: CampaignRow[];
   sort: { key: SortKey; dir: "asc" | "desc" };
@@ -508,7 +557,10 @@ function CampaignTable({
   onToggle: (id: string) => void;
   onOpen: (key: string) => void;
   focus: InsightFocus | null;
+  pulse: string | null;
 }) {
+  const reduced = useReducedMotion();
+  let rowIndex = 0;
   const headers: { key: SortKey; label: string }[] = [
     { key: "name", label: "Campaign" },
     { key: "cost", label: "Cost" },
@@ -561,7 +613,9 @@ function CampaignTable({
                 <tr className="paid-group-row">
                   <td>
                     <button type="button" className="paid-group-btn" aria-expanded={open} onClick={() => onToggle(group.id)}>
-                      <ChevronDown size={16} aria-hidden="true" style={{ transform: open ? "none" : "rotate(-90deg)" }} />
+                      <motion.span animate={{ rotate: open ? 0 : -90 }} transition={{ duration: reduced ? 0 : duration.base, ease: easeOut }} style={{ display: "inline-flex" }}>
+                        <ChevronDown size={16} aria-hidden="true" />
+                      </motion.span>
                       <SourceLogo name={platformLabel[group.id]} />
                       {platformLabel[group.id]}
                     </button>
@@ -580,8 +634,12 @@ function CampaignTable({
                 </tr>
                 {open ? group.rows.map((row) => {
                   const share = spend ? Math.round((row.spend / spend) * 100) : 0;
+                  const index = rowIndex;
+                  rowIndex += 1;
+                  const rowKey = `${row.platform}:${row.name}`;
+                  const classes = ["paid-campaign", rowRelated(focus, row.platform, row.name) ? "is-related" : "", pulse === rowKey ? "is-pulse" : ""].filter(Boolean).join(" ");
                   return (
-                    <tr key={row.key} className={rowRelated(focus, row.platform, row.name) ? "paid-campaign is-related" : "paid-campaign"} data-paid-row={`${row.platform}:${row.name}`} tabIndex={0} onClick={() => onOpen(row.key)} onKeyDown={(event) => { if (event.key === "Enter") onOpen(row.key); }}>
+                    <motion.tr layout key={row.key} className={classes} data-paid-row={rowKey} tabIndex={0} onClick={() => onOpen(row.key)} onKeyDown={(event) => { if (event.key === "Enter") onOpen(row.key); }} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ layout: { duration: reduced ? 0 : duration.base, ease: easeOut }, opacity: { duration: reduced ? duration.fast : duration.base, delay: reduced ? 0 : Math.min(index * stagger, 0.4) } }}>
                       <td>
                         <div className="paid-name">
                           <span className="paid-name-line">
@@ -589,7 +647,7 @@ function CampaignTable({
                             {row.spend >= 200 && row.conversions === 0 ? <span className="paid-flag warn">No conversions</span> : null}
                             {best.has(row.key) ? <span className="paid-flag best">Top cost/conv</span> : null}
                           </span>
-                          <span className="paid-share"><i><span style={{ width: `${share}%`, background: seriesColor[row.platform] }} /></i>{share}% of platform spend</span>
+                          <span className="paid-share"><i><motion.span style={{ width: `${share}%`, background: seriesColor[row.platform], transformOrigin: "left center" }} initial={reduced ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: reduced ? 0 : duration.base, delay: reduced ? 0 : Math.min(index * stagger, 0.4) + duration.base, ease: easeOut }} /></i>{share}% of platform spend</span>
                         </div>
                       </td>
                       <td>{paidMoney(row.spend)}</td>
@@ -603,7 +661,7 @@ function CampaignTable({
                       <td>{row.deals == null ? "—" : count(row.deals)}</td>
                       <td>{moneyOrDash(row.pipeline)}</td>
                       <td>{moneyOrDash(row.won)}</td>
-                    </tr>
+                    </motion.tr>
                   );
                 }) : null}
               </Fragment>
@@ -803,41 +861,105 @@ function rowRelated(focus: InsightFocus | null, platform: PaidPlatformId, name: 
   return focus.campaigns.length === 0 && focus.platforms.includes(platform);
 }
 
-function revealInsight(focus: InsightFocus) {
+function revealInsight(focus: InsightFocus, setPulse: (key: string | null) => void) {
   const first = focus.campaigns[0];
+  const key = first ? `${first.platform}:${first.name}` : "";
   const selector = first
-    ? `[data-paid-row="${CSS.escape(`${first.platform}:${first.name}`)}"]`
+    ? `[data-paid-row="${CSS.escape(key)}"]`
     : focus.platforms[0]
       ? `[data-paid-row^="${CSS.escape(focus.platforms[0])}:"]`
       : "";
-  if (!selector) return;
-  document.querySelector(selector)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const node = selector ? document.querySelector(selector) : null;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  node?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  const rowKey = node?.getAttribute("data-paid-row");
+  if (!rowKey) return;
+  setPulse(null);
+  requestAnimationFrame(() => setPulse(rowKey));
 }
 
 function summaryMoney(value: number) {
   return Math.abs(value) >= 100_000 ? compactCurrency(value) : paidMoney(value);
 }
 
+function PaidSection({ index, label, title, hold = false, children }: { index: number; label: string; title: string; hold?: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const delay = reduced ? 0 : hold ? duration.slow + 0.12 : index * stagger;
+  return (
+    <motion.section
+      className="ui-section"
+      aria-label={label}
+      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: reduced ? duration.fast : duration.base, delay, ease: easeOut }}
+    >
+      {title ? <h2>{title}</h2> : null}
+      {children}
+    </motion.section>
+  );
+}
+
 function SummaryStat({
   label,
-  value,
+  amount,
+  format,
   title,
   delta,
   sense,
   rate = "",
+  band,
 }: {
   label: string;
-  value: string;
+  amount: number | null;
+  format: (value: number) => string;
   title?: string;
   delta: number | null;
   sense: DeltaSense;
   rate?: string;
+  band: 0 | 1;
 }) {
+  const reduced = useReducedMotion();
+  const latest = useRef(0);
+  const started = useRef(false);
+  const [shown, setShown] = useState(amount ?? 0);
+  const [ready, setReady] = useState(Boolean(reduced) || amount == null);
+  useEffect(() => {
+    if (amount == null) {
+      setReady(true);
+      return;
+    }
+    const from = !started.current || reduced ? (reduced ? amount : 0) : latest.current;
+    const delay = started.current || reduced ? 0 : band * 0.12;
+    started.current = true;
+    if (reduced || from === amount) {
+      latest.current = amount;
+      setShown(amount);
+      setReady(true);
+      return;
+    }
+    setReady(false);
+    const controls = animate(from, amount, {
+      duration: duration.slow,
+      delay,
+      ease: easeOut,
+      onUpdate: (value) => {
+        latest.current = value;
+        setShown(value);
+      },
+      onComplete: () => setReady(true),
+    });
+    return () => controls.stop();
+  }, [amount, band, reduced]);
   return (
     <div className="paid-stat">
       <p>{label}</p>
-      <strong title={title}>{value}</strong>
-      {delta != null ? <DeltaPill value={delta} sense={sense} /> : null}
+      <strong title={title}>{amount == null ? "—" : format(shown)}</strong>
+      {delta != null ? (
+        <motion.span initial={{ opacity: 0 }} animate={{ opacity: ready ? 1 : 0 }} transition={{ duration: reduced ? duration.fast : duration.base }}>
+          <DeltaPill value={delta} sense={sense} />
+        </motion.span>
+      ) : null}
       {rate ? <span className="paid-rate">{rate}</span> : null}
     </div>
   );

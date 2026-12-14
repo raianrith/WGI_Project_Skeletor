@@ -58,6 +58,14 @@
 .paid-campaign.is-related td,
 .paid-compare th.is-related,
 .paid-compare td.is-related { background: var(--teal-50); }
+.paid-week { transition: opacity 150ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.paid-campaign.is-pulse td { animation: paid-pulse 450ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes paid-pulse { from { background: var(--teal-100); } to { background: transparent; } }
+.paid-share i span { display: block; height: 100%; border-radius: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .paid-week { transition: none; }
+  .paid-campaign.is-pulse td { animation: none; background: var(--teal-50); }
+}
 
 .paid-compare { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .paid-metric-col { width: 220px; }
