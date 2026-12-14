@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-12-14T00:08:01.416Z",
+        "reason": "User asked the wireframe pages to match the wireframes exactly, including the orange top edge on the KPI cards."
+      }
+    ]
+  }
+}

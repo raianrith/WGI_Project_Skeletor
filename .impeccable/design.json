@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T20:38:00Z",
+  "title": "Design System: Project Skeletor",
+  "extensions": {
+    "colorMeta": {
+      "ice": {
+        "role": "primary",
+        "displayName": "Ice",
+        "canonical": "#7ec8c3",
+        "tonalRamp": [
+          "oklch(15% 0.043 190.3)",
+          "oklch(27% 0.060 190.3)",
+          "oklch(38% 0.070 190.3)",
+          "oklch(50% 0.074 190.3)",
+          "oklch(62% 0.070 190.3)",
+          "oklch(73% 0.060 190.3)",
+          "oklch(84% 0.044 190.3)",
+          "oklch(95% 0.025 190.3)"
+        ]
+      },
+      "frost": {
+        "role": "neutral",
+        "displayName": "Frost",
+        "canonical": "#d7e6e4",
+        "tonalRamp": [
+          "oklch(15% 0.009 187.3)",
+          "oklch(27% 0.013 187.3)",
+          "oklch(38% 0.015 187.3)",
+          "oklch(50% 0.016 187.3)",
+          "oklch(62% 0.015 187.3)",
+          "oklch(73% 0.013 187.3)",
+          "oklch(84% 0.010 187.3)",
+          "oklch(95% 0.006 187.3)"
+        ]
+      },
+      "quiet": {
+        "role": "neutral",
+        "displayName": "Quiet",
+        "canonical": "#8aa3a6",
+        "tonalRamp": [
+          "oklch(15% 0.016 205.4)",
+          "oklch(27% 0.023 205.4)",
+          "oklch(38% 0.027 205.4)",
+          "oklch(50% 0.028 205.4)",
+          "oklch(62% 0.027 205.4)",
+          "oklch(73% 0.023 205.4)",
+          "oklch(84% 0.017 205.4)",
+          "oklch(95% 0.010 205.4)"
+        ]
+      },
+      "bath": {
+        "role": "neutral",
+        "displayName": "Bath",
+        "canonical": "#0e1618",
+        "tonalRamp": [
+          "oklch(15% 0.007 214.8)",
+          "oklch(27% 0.010 214.8)",
+          "oklch(38% 0.012 214.8)",
+          "oklch(50% 0.013 214.8)",
+          "oklch(62% 0.012 214.8)",
+          "oklch(73% 0.010 214.8)",
+          "oklch(84% 0.008 214.8)",
+          "oklch(95% 0.004 214.8)"
+        ]
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Steel",
+        "canonical": "#1c2a2c",
+        "tonalRamp": [
+          "oklch(15% 0.011 207.1)",
+          "oklch(27% 0.016 207.1)",
+          "oklch(38% 0.018 207.1)",
+          "oklch(50% 0.019 207.1)",
+          "oklch(62% 0.018 207.1)",
+          "oklch(73% 0.016 207.1)",
+          "oklch(84% 0.012 207.1)",
+          "oklch(95% 0.007 207.1)"
+        ]
+      },
+      "pool": {
+        "role": "neutral",
+        "displayName": "Pool",
+        "canonical": "#1a3336",
+        "tonalRamp": [
+          "oklch(15% 0.018 205.5)",
+          "oklch(27% 0.025 205.5)",
+          "oklch(38% 0.030 205.5)",
+          "oklch(50% 0.031 205.5)",
+          "oklch(62% 0.030 205.5)",
+          "oklch(73% 0.025 205.5)",
+          "oklch(84% 0.019 205.5)",
+          "oklch(95% 0.011 205.5)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d7e6e42e",
+        "tonalRamp": [
+          "oklch(15% 0.009 187.3)",
+          "oklch(27% 0.013 187.3)",
+          "oklch(38% 0.015 187.3)",
+          "oklch(50% 0.016 187.3)",
+          "oklch(62% 0.015 187.3)",
+          "oklch(73% 0.013 187.3)",
+          "oklch(84% 0.010 187.3)",
+          "oklch(95% 0.006 187.3)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Sheet Wash",
+        "canonical": "#d7e6e40c",
+        "tonalRamp": [
+          "oklch(15% 0.009 187.3)",
+          "oklch(27% 0.013 187.3)",
+          "oklch(38% 0.015 187.3)",
+          "oklch(50% 0.016 187.3)",
+          "oklch(62% 0.015 187.3)",
+          "oklch(73% 0.013 187.3)",
+          "oklch(84% 0.010 187.3)",
+          "oklch(95% 0.006 187.3)"
+        ]
+      },
+      "veil": {
+        "role": "neutral",
+        "displayName": "Notice Veil",
+        "canonical": "#d7e6e40f",
+        "tonalRamp": [
+          "oklch(15% 0.009 187.3)",
+          "oklch(27% 0.013 187.3)",
+          "oklch(38% 0.015 187.3)",
+          "oklch(50% 0.016 187.3)",
+          "oklch(62% 0.015 187.3)",
+          "oklch(73% 0.013 187.3)",
+          "oklch(84% 0.010 187.3)",
+          "oklch(95% 0.006 187.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The decision figure, in ice. The unsettled fact."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The sheet metric, in frost, under a section heading."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The decision heading above the figure."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading copy at 1.0625rem with tabular numerals."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase table headers and sort controls, in quiet."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet",
+        "value": "0 16px 36px #00000040",
+        "purpose": "Soft drop under frosted regions and the chart."
+      }
+    ],
+    "motion": [
+      {
+        "name": "edge-in",
+        "value": "460ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The incoming decision draws down from the top. Removed when reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "800px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Decision",
+      "kind": "custom",
+      "refersTo": "decision",
+      "description": "The cold edge: a 3px ice rule, one heading, one ice figure, one quiet sentence.",
+      "html": "<div class=\"ds-decision\"><h1>Hold Microsoft Ads<span>7 days</span></h1><p>Do not brief this number until the CSV is replaced.</p></div>",
+      "css": ".ds-decision { border-left: 3px solid var(--ice); padding: 2px 0 2px 22px; color: var(--frost); font-family: Figtree, \"Segoe UI\", sans-serif; } .ds-decision h1 { margin: 0; font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; } .ds-decision h1 span { display: block; margin-top: 8px; font-size: clamp(3.4rem, 6vw, 5.25rem); font-weight: 700; letter-spacing: -0.04em; line-height: 0.9; color: var(--ice); } .ds-decision p { margin: 14px 0 0; max-width: 46ch; color: var(--quiet); }"
+    },
+    {
+      "name": "Action",
+      "kind": "button",
+      "refersTo": "action",
+      "description": "Ice text and a 16px stroke arrow under the decision. Hover turns the type frost.",
+      "html": "<a class=\"ds-action\" href=\"#sources\">Open the source hold <i aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\"><path d=\"M5 12h12M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"></path></svg></i></a>",
+      "css": ".ds-action { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ice); font-family: Figtree, \"Segoe UI\", sans-serif; font-weight: 700; text-decoration: none; } .ds-action i { display: grid; place-items: center; } .ds-action:hover { color: var(--frost); } .ds-action:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }"
+    },
+    {
+      "name": "Filter",
+      "kind": "chip",
+      "refersTo": "filter",
+      "description": "Wash and a hairline at rest. Pressed fills with ice and bath type.",
+      "html": "<div class=\"ds-filters\"><button class=\"ds-filter\" type=\"button\" aria-pressed=\"true\">All</button><button class=\"ds-filter\" type=\"button\" aria-pressed=\"false\">Microsoft Ads</button></div>",
+      "css": ".ds-filters { display: flex; flex-wrap: wrap; gap: 8px; } .ds-filter { min-height: 44px; padding: 0 14px; background: #d7e6e40c; color: var(--frost); border: 1px solid var(--line); font-family: Figtree, \"Segoe UI\", sans-serif; font-weight: 600; cursor: pointer; } .ds-filter:hover:not([aria-pressed=\"true\"]) { border-color: var(--ice); color: var(--ice); } .ds-filter[aria-pressed=\"true\"] { background: var(--ice); color: var(--bath); border-color: var(--ice); } .ds-filter:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Steel glass rail. Ice wordmark. The selected section is ice; links at rest are frost at 72% opacity.",
+      "html": "<aside class=\"ds-rail\"><p class=\"ds-brand\">Skeletor</p><nav class=\"ds-nav\" aria-label=\"Dashboards\"><a class=\"on\" href=\"#briefing\" aria-current=\"page\">Briefing</a><a href=\"#paid\">Paid media</a><a href=\"#sources\">Sources</a></nav></aside>",
+      "css": ".ds-rail { width: 240px; background: color-mix(in srgb, var(--steel) 86%, transparent); backdrop-filter: blur(18px); border-right: 1px solid var(--line); color: var(--frost); padding: 28px 16px 20px; font-family: Figtree, \"Segoe UI\", sans-serif; } .ds-brand { margin: 0 0 18px; padding: 0 10px; color: var(--ice); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.8rem; } .ds-nav { display: flex; flex-direction: column; gap: 2px; } .ds-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--frost); text-decoration: none; font-weight: 600; opacity: 0.72; } .ds-nav a.on, .ds-nav a:hover { opacity: 1; color: var(--ice); } .ds-nav a:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }"
+    },
+    {
+      "name": "Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Frosted data region. Unheld rows are quiet. The row with the hold is ice at weight 700.",
+      "html": "<div class=\"ds-sheet\"><table><caption>Sources</caption><thead><tr><th>Source</th><th>State</th></tr></thead><tbody><tr><td>Google Ads</td><td>Monday</td></tr><tr><td class=\"hold\">Microsoft Ads</td><td>7 days behind</td></tr></tbody></table></div>",
+      "css": ".ds-sheet { background: #d7e6e40c; border: 1px solid var(--line); backdrop-filter: blur(18px); box-shadow: 0 16px 36px #00000040; color: var(--frost); font-family: Figtree, \"Segoe UI\", sans-serif; font-variant-numeric: tabular-nums; } .ds-sheet table { width: 100%; border-collapse: collapse; } .ds-sheet caption { text-align: left; font-weight: 700; padding: 16px 16px 0; } .ds-sheet th, .ds-sheet td { text-align: left; padding: 14px 16px; vertical-align: top; } .ds-sheet th { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--quiet); border-bottom: 1px solid var(--line); } .ds-sheet td { border-bottom: 1px solid var(--line); } .ds-sheet tr:last-child td { border-bottom: 0; } .ds-sheet tbody tr:not(:has(td.hold)) { color: var(--quiet); } .ds-sheet tbody tr:has(td.hold) { color: var(--ice); font-weight: 700; }"
+    },
+    {
+      "name": "Account field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "The rail's client switch. Bath ground, frost type, hairline, 44px tall.",
+      "html": "<label class=\"ds-account\">Open client<select class=\"ds-field\"><option>Precision Quincy</option></select></label>",
+      "css": ".ds-account { display: block; color: var(--frost); font-family: Figtree, \"Segoe UI\", sans-serif; font-weight: 650; font-size: 1.05rem; } .ds-field { display: block; width: 220px; margin-top: 8px; min-height: 44px; padding: 0 8px; background: var(--bath); color: var(--frost); border: 1px solid var(--line); font-family: Figtree, \"Segoe UI\", sans-serif; font-weight: 600; } .ds-field:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }"
+    },
+    {
+      "name": "Status field",
+      "kind": "input",
+      "refersTo": "status-field",
+      "description": "Sheet status select. Same box as a filter. Disabled type goes quiet.",
+      "html": "<select class=\"ds-status\"><option>Open</option><option>In progress</option><option>Done</option></select>",
+      "css": ".ds-status { min-height: 44px; padding: 0 14px; background: #d7e6e40c; color: var(--frost); border: 1px solid var(--line); font-family: Figtree, \"Segoe UI\", sans-serif; font-weight: 600; } .ds-status:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; } .ds-status:disabled { color: var(--quiet); cursor: not-allowed; }"
+    },
+    {
+      "name": "Audience radio",
+      "kind": "input",
+      "refersTo": "radio",
+      "description": "The only circle. An 18px ice ring that fills ice, with an 8px bath center, when checked.",
+      "html": "<fieldset class=\"ds-who\"><legend>Who is looking</legend><label><input class=\"ds-radio\" type=\"radio\" name=\"who\" checked> Client</label><label><input class=\"ds-radio\" type=\"radio\" name=\"who\"> Strategist</label></fieldset>",
+      "css": ".ds-who { border: 0; margin: 0; padding: 0; color: var(--frost); font-family: Figtree, \"Segoe UI\", sans-serif; } .ds-who legend { font-weight: 700; padding: 0; margin-bottom: 6px; } .ds-who label { display: flex; gap: 8px; align-items: center; min-height: 44px; font-weight: 600; } .ds-radio { appearance: none; width: 18px; height: 18px; margin: 0; border: 2px solid var(--ice); border-radius: 50%; background: transparent; display: grid; place-items: center; } .ds-radio:checked { background: var(--ice); } .ds-radio:checked::after { content: \"\"; width: 8px; height: 8px; border-radius: 50%; background: var(--bath); } .ds-radio:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "refersTo": "notice",
+      "description": "Stand-in note. A stronger frost veil, 16px blur, hairline, no drop.",
+      "html": "<p class=\"ds-notice\">Stand-in account. It exists so the strategist view has more than one client. It is not a real Weidert account.</p>",
+      "css": ".ds-notice { max-width: 68ch; margin: 0; padding: 12px 14px; background: #d7e6e40f; border: 1px solid var(--line); backdrop-filter: blur(16px); color: var(--frost); font-family: Figtree, \"Segoe UI\", sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Quench",
+    "overview": "Quench is a cool glass dashboard. The ground is bath, a near-black green, with a pool of deeper teal in the top-right corner. Reading type is frost. The week sits on frosted sheets: a faint frost wash, a backdrop blur, and a full hairline. The rail is steel, blurred the same way, and stuck to the viewport.\n\nIce is the only cut. It draws the decision edge, sets the decision figure, marks the selected section, and singles out the held row. The decision itself is a short heading, one figure, one sentence, and one action. When the section changes, that edge draws downward into place.\n\nFigtree is the only face, self-hosted, from the rail to the large figure. Numerals are tabular. The glass stays square. The audience control is the only circle. The interface is type, rules, and glass.",
+    "keyCharacteristics": [
+      "Bath ground with a pool of light in the top-right corner",
+      "Frost for reading, quiet for support and for unheld rows",
+      "One ice edge on the decision, the selected section, and the held row",
+      "Data on frosted sheets with blur and a full hairline",
+      "Figtree, self-hosted, with tabular numerals",
+      "Square glass, with a circular audience radio"
+    ],
+    "rules": [
+      {
+        "name": "The One Cold Edge Rule",
+        "body": "Ice is the decision edge, the decision figure, the selected section, the held row, the pressed filter, the resting action, the wordmark, the checked radio, the skip link, selection, and focus. It does not fill a sheet.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Row Rule",
+        "body": "A table row without a hold is quiet. The row that contains the hold is ice at weight 700. The hold stays singular so the unsettled fact can be seen.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Figtree is the only family, from the wordmark to the decision figure to chart labels. Segoe UI is the fallback, then sans-serif. Weights stay inside the self-hosted range, 400 to 700.",
+        "section": "typography"
+      },
+      {
+        "name": "The Edge Draws Down Rule",
+        "body": "The decision copy is named `decision` for a view transition. The incoming copy reveals from the top over 460ms on cubic-bezier(0.16, 1, 0.3, 1), from a full bottom clip to fully open. Reduced motion removes that animation.",
+        "section": "layout"
+      },
+      {
+        "name": "The Frosted Sheet Rule",
+        "body": "A data surface is wash, blur, and a full hairline together. The drop is 0 16px 36px at 25% black, and only regions and the chart receive it. The rail blurs at 18px on steel. The notice blurs at 16px and stays shadowless.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Glass Rule",
+        "body": "Frosted sheets, filters, fields, and the action stay square. The only round form is the audience radio.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** ground the page on bath (#0e1618) and the pool radial: 900px by 480px of #1a3336 at the top-right, transparent by 60%.",
+      "**Do** keep ice (#7ec8c3) to the cold edge: the 3px decision rule, the decision figure, the selected section, the held row, the pressed filter, the action at rest, the wordmark, the checked radio, the skip link, text selection, and the 2px focus outline at a 3px offset.",
+      "**Do** put tables and the chart on a frosted sheet: wash #d7e6e40c, 18px backdrop blur, a 1px hairline #d7e6e42e, and the soft drop 0 16px 36px #00000040.",
+      "**Do** use self-hosted Figtree (latin and latin-ext, weights 400–700) and tabular numerals on the body.",
+      "**Do** keep controls at least 44px tall.",
+      "**Do** reveal the incoming decision from the top in 460ms on cubic-bezier(0.16, 1, 0.3, 1), and drop that animation when the user prefers reduced motion."
+    ],
+    "donts": [
+      "**Don't** fill the decision with a band of color. The edge is the 3px ice rule, and the figure is ice type on the bath.",
+      "**Don't** use ice as a sheet, a table ground, or an unpressed filter.",
+      "**Don't** round sheets, filters, fields, or the action. The audience radio is the only circle.",
+      "**Don't** set unheld rows in frost or ice. They stay quiet so one hold can read.",
+      "**Don't** add a hard offset shadow. The only shadow is the soft drop under regions and charts.",
+      "**Don't** introduce a second family or a raster image. Chart labels are Figtree. The spend chart's other strokes (#e7eef3 and #6d8a8c) stay inside that chart."
+    ]
+  }
+}

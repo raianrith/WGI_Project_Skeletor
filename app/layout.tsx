@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { Shell } from "./components/shell";
+import { currentSession } from "@/lib/current-session";
+import type { ClientScope } from "@/lib/audience";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "WGI 360", template: "%s · WGI 360" },
+  description: "Weidert client dashboard.",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const jar = await cookies();
+  const session = await currentSession();
+  const theme = jar.get("wgi360_theme")?.value === "dark" ? "dark" : "light";
+  const savedScope = jar.get("wgi360_scope")?.value;
+  const initialScope: ClientScope | undefined =
+    savedScope === "all" || savedScope === "pq" || savedScope === "apex" || savedScope === "northline" ? savedScope : undefined;
+  return (
+    <html lang="en" data-theme={theme}>
+      <body>
+        <Shell session={session} theme={theme} initialScope={initialScope}>{children}</Shell>
+      </body>
+    </html>
+  );
+}
