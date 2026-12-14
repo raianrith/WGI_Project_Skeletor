@@ -196,7 +196,7 @@ export function PaidDemand() {
       <section className="ui-section" aria-label="Platform comparison">
         <h2>Platform comparison</h2>
         <Card>
-          <Comparison platforms={visible} showTotal={visible.length > 1} showCrm={showCrm} funnels={funnels} likeNow={likeNow} likeThen={likeThen} all={now} focus={focus} />
+          <Comparison platforms={visible} showTotal={visible.length > 1} showCrm={showCrm} funnels={funnels} likeNow={likeNow} likeThen={likeThen} all={now} focus={focus} freshWhen={addedWhen(period.current)} />
         </Card>
       </section>
 
@@ -260,6 +260,7 @@ function Comparison({
   likeThen,
   all,
   focus,
+  freshWhen,
 }: {
   platforms: PaidSpanReport["platforms"];
   showTotal: boolean;
@@ -269,6 +270,7 @@ function Comparison({
   likeThen: PaidSpanMetric | null;
   all: PaidSpanMetric;
   focus: InsightFocus | null;
+  freshWhen: string;
 }) {
   const columns = platforms.map((item) => ({
     id: item.id,
@@ -300,13 +302,18 @@ function Comparison({
           <th scope="col" />
           {columns.map((column) => (
             <th key={column.id} scope="col" className={focus?.platforms.includes(column.id) ? "is-related" : undefined}>
-              <span className="paid-head"><SourceLogo name={column.label} />{column.label}</span>
+              <span className="paid-head">
+                <SourceLogo name={column.label} />
+                {column.label}
+                {column.fresh ? <span className="ui-delta neutral">New in {freshWhen}</span> : null}
+              </span>
             </th>
           ))}
           {showTotal ? (
             <th scope="col">
               <span className="paid-head-stack">
                 Total
+                {scope ? <span className="paid-head-note">Change: {scope}</span> : null}
                 {showCrm ? <span className="paid-head-note">Deals touched by both platforms counted once.</span> : null}
               </span>
             </th>
@@ -339,7 +346,7 @@ function Comparison({
                         value={row.format(current)}
                         delta={column.fresh ? null : percentDelta(current, previous)}
                         sense={row.sense}
-                        fresh={column.fresh && current != null}
+                        fresh={false}
                         versus={column.fresh || previous == null ? "" : `vs ${row.format(previous)}`}
                         best={best === column.id}
                       />
@@ -353,7 +360,6 @@ function Comparison({
                       delta={percentDelta(row.deltaCurrent(likeNow, likeCrm), row.deltaPrevious(likeThen, likePrior))}
                       sense={row.sense}
                       fresh={false}
-                      scope={scope}
                       versus={totalPrevious == null ? "" : `vs ${row.format(totalPrevious)}`}
                       best={false}
                     />
@@ -368,14 +374,13 @@ function Comparison({
   );
 }
 
-function MetricCell({ value, delta, sense, fresh, versus, best, scope = "" }: { value: string; delta: number | null; sense: DeltaSense; fresh: boolean; versus: string; best: boolean; scope?: string }) {
+function MetricCell({ value, delta, sense, versus, best }: { value: string; delta: number | null; sense: DeltaSense; fresh: boolean; versus: string; best: boolean }) {
   const compared = delta != null;
   return (
     <div className="paid-cell">
       {best ? <i className="paid-dot" aria-label="Better value" /> : null}
       <strong>{value}</strong>
-      {fresh ? <span className="ui-delta neutral">New</span> : compared ? <DeltaPill value={delta} sense={sense} /> : null}
-      {compared && scope ? <span className="paid-scope">{scope}</span> : null}
+      {compared ? <DeltaPill value={delta} sense={sense} /> : null}
       {compared && versus ? <span className="paid-vs">{versus}</span> : null}
     </div>
   );

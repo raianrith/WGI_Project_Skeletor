@@ -71,6 +71,7 @@
 .paid-head-note { color: var(--text-secondary); font-size: 11px; font-weight: 400; line-height: 14px; }
 .paid-compare thead th:first-child { text-align: left; }
 .paid-head { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; font: var(--type-card-title); color: var(--text-primary); }
+.paid-head .ui-delta { margin-top: 0; min-width: 0; }
 .paid-demand .source-logo { width: 16px; height: 16px; }
 .paid-group td {
   padding-top: 18px;
