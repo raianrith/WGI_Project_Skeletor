@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
 import { axisText, chipLabel, isSelectedSpan, trailingSpans } from "@/lib/spans";
+import { compactCurrency, niceTicks } from "./ui/chart-axis";
 import { Select } from "./ui/select";
 import { attributionFor } from "@/config/attribution";
 import { clientPipelineChoices, clientSourceValues, closedDealsForClient } from "@/lib/client-deals";
@@ -41,7 +42,8 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
     };
   });
   const peak = Math.max(...buckets.map((bucket) => bucket.summary.total.amount), 0);
-  const scale = niceTop(peak);
+  const ticks = niceTicks(peak);
+  const scale = ticks[ticks.length - 1] || 1;
   const period = current.label;
 
   return (
@@ -86,13 +88,13 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
       {low ? <p className="won-banner">Only {now.total.count} closed-won {now.total.count === 1 ? "deal" : "deals"} in this view.</p> : null}
       <div className="won-board">
         <div className="won-y" aria-hidden="true">
-          {(scale > 1 ? [1, 2 / 3, 1 / 3, 0] : [0]).map((step) => <span key={step} className={scale > 1 ? undefined : "won-y-zero"}>{compactMoney(scale * step)}</span>)}
+          {[...ticks].reverse().map((tick) => <span key={tick}>{compactCurrency(tick)}</span>)}
         </div>
         <div className="won-plot">
-          <div className="won-grid" aria-hidden="true">{[0, 1, 2, 3].map((line) => <span key={line} />)}</div>
+          <div className="won-grid" aria-hidden="true">{ticks.map((tick) => <span key={tick} />)}</div>
           <div className="won-cols">
             {buckets.map((bucket, index) => {
-              const flag = bucket.partial ? "(partial)" : "";
+              const flag = "";
               const count = bucket.summary.total.count;
               const edge = index === 0 ? "start" : index === buckets.length - 1 ? "end" : "";
               return (

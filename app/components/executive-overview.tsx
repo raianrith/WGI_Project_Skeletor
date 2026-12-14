@@ -11,6 +11,7 @@ import { attributionFor } from "@/config/attribution";
 import { closedDealsForClient } from "@/lib/client-deals";
 import { pipelineAllowed, summarize } from "@/lib/closed-won";
 import { color } from "@/styles/tokens";
+import { compactCurrency, niceTicks } from "./ui/chart-axis";
 import { DeltaPill } from "./ui/delta-pill";
 import { EmptyState } from "./ui/empty-state";
 import { Select } from "./ui/select";
@@ -1136,14 +1137,14 @@ function PipelineChart({ ready }: { ready: boolean }) {
       total,
       selected,
       partial: coverage(span) === "partial",
-      flag: coverage(span) === "partial" ? "(partial)" : "",
+      flag: "",
       share: total ? (selected / total) * 100 : 0,
       sourceLines,
       active: isSelectedSpan(span, current, grain),
     };
   });
-  const scale = niceTop(Math.max(...rows.map((row) => row.total), 0));
-  const ticks = axisTicks(scale);
+  const ticks = niceTicks(Math.max(...rows.map((row) => row.total), 0));
+  const scale = ticks[ticks.length - 1] || 1;
   const query = stageQuery.trim().toLowerCase();
   const stageGroups = dealStageGroups.filter((group) => pipelines.includes(group.id)).map((group) => ({
     ...group,
@@ -1273,7 +1274,7 @@ function PipelineChart({ ready }: { ready: boolean }) {
             {allSources ? null : <span><i className="swatch front" />Selected sources</span>}
           </div>
           <div className="mom-y" aria-hidden="true">
-            {ticks.map((tick, index) => <span key={`${tick}-${index}`} className={ticks.length > 1 && index === 0 ? "top" : index === ticks.length - 1 ? "base" : ""} style={{ bottom: `${scale ? (tick / scale) * 100 : 0}%` }}>{compactMoney(tick)}</span>)}
+            {[...ticks].reverse().map((tick, index) => <span key={`${tick}-${index}`} className={index === 0 ? "top" : index === ticks.length - 1 ? "base" : ""} style={{ bottom: `${scale ? (tick / scale) * 100 : 0}%` }}>{compactCurrency(tick)}</span>)}
           </div>
           <div className={hover ? "mom-area dim" : "mom-area"}>
             <div className="mom-plot" aria-hidden="true">

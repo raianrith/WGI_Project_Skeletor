@@ -78,8 +78,12 @@ export function clampDate(value: string, min: string, max: string) {
 export function rangeLabel(from: string, to: string) {
   const start = parse(from);
   const end = parse(to);
-  const left = `${monthName(start.getMonth() + 1).slice(0, 3)} ${start.getDate()}`;
-  const right = `${monthName(end.getMonth() + 1).slice(0, 3)} ${end.getDate()}`;
+  const leftMonth = monthName(start.getMonth() + 1).slice(0, 3);
+  const rightMonth = monthName(end.getMonth() + 1).slice(0, 3);
+  const left = `${leftMonth} ${start.getDate()}`;
+  const right = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
+    ? String(end.getDate())
+    : `${rightMonth} ${end.getDate()}`;
   if (start.getFullYear() === end.getFullYear()) return `${left}–${right}, ${start.getFullYear()}`;
   return `${left}, ${start.getFullYear()}–${right}, ${end.getFullYear()}`;
 }
