@@ -398,6 +398,7 @@ function MetricCell({ value, delta, sense, versus, best, dotDelay = 0 }: { value
 function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: PaidPlatformId[]; span: { from: string; to: string }; clients: ClientId[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const reduced = useReducedMotion();
+  const calm = reduced !== false;
   const firstPaint = useRef(true);
   const hatchId = `paid-hatch-${useId().replace(/:/g, "")}`;
   const order = (["google", "microsoft", "linkedin"] as PaidPlatformId[]).filter((id) => platforms.includes(id));
@@ -414,7 +415,7 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
   const bottom = 36;
   const plotW = width - left - right;
   const plotH = height - top - bottom;
-  const opening = firstPaint.current && !reduced;
+  const opening = firstPaint.current && reduced === false;
   useEffect(() => { firstPaint.current = false; }, []);
   const active = hover != null ? weeks[hover] : null;
   const activeRate = hover != null ? rates[hover] : null;
@@ -476,14 +477,18 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
                   const barY = y;
                   return (
                     <g key={id}>
-                      <motion.rect
-                        x={left + place.x}
-                        width={place.bar}
-                        fill={seriesColor[id]}
-                        initial={opening ? { height: 0, y: top + plotH } : false}
-                        animate={{ height: bar, y: barY }}
-                        transition={{ duration: reduced ? 0 : duration.base, delay: opening ? index * barStagger : 0, ease: easeOut }}
-                      />
+                      {calm ? (
+                        <rect x={left + place.x} y={barY} width={place.bar} height={bar} fill={seriesColor[id]} />
+                      ) : (
+                        <motion.rect
+                          x={left + place.x}
+                          width={place.bar}
+                          fill={seriesColor[id]}
+                          initial={opening ? { height: 0, y: top + plotH } : false}
+                          animate={{ height: bar, y: barY }}
+                          transition={{ duration: duration.base, delay: opening ? index * barStagger : 0, ease: easeOut }}
+                        />
+                      )}
                       {week.partial && bar > 0 ? <rect x={left + place.x} y={barY} width={place.bar} height={bar} fill={`url(#${hatchId})`} /> : null}
                     </g>
                   );
@@ -501,9 +506,9 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
               strokeWidth="1.5"
               pathLength={1}
               strokeDasharray={1}
-              initial={opening ? { strokeDashoffset: 1 } : false}
+              initial={calm ? false : opening ? { strokeDashoffset: 1 } : false}
               animate={{ strokeDashoffset: 0 }}
-              transition={{ duration: reduced ? 0 : duration.slow, delay: opening ? weeks.length * barStagger + duration.base : 0, ease: easeInOut }}
+              transition={{ duration: calm ? 0 : duration.slow, delay: calm || !opening ? 0 : weeks.length * barStagger + duration.base, ease: easeInOut }}
               points={segment.map((index) => {
                 const place = barSlot(index, weeks.length, plotW);
                 const y = top + plotH - ((rates[index] ?? 0) / rateScale) * plotH;
@@ -527,9 +532,9 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
                 stroke="#101828"
                 strokeWidth={partial ? 1.5 : 0}
                 style={{ transformBox: "fill-box", transformOrigin: "center" }}
-                initial={opening ? { scale: 0 } : false}
+                initial={calm ? false : opening ? { scale: 0 } : false}
                 animate={{ scale: 1 }}
-                transition={{ duration: reduced ? 0 : duration.fast, delay: opening ? lineDelay + (index / Math.max(weeks.length - 1, 1)) * duration.slow : 0, ease: easeOut }}
+                transition={{ duration: calm ? 0 : duration.fast, delay: calm || !opening ? 0 : lineDelay + (index / Math.max(weeks.length - 1, 1)) * duration.slow, ease: easeOut }}
               />
             );
           })}
@@ -895,15 +900,18 @@ function averageDeal(value: number) {
 
 function PaidSection({ index, label, title, hold = false, children }: { index: number; label: string; title: string; hold?: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
-  const delay = reduced ? 0 : hold ? duration.slow + 0.12 : index * stagger;
+  const calm = reduced !== false;
+  const [seen, setSeen] = useState(calm);
+  const delay = calm ? 0 : hold ? duration.slow + 0.12 : index * stagger;
   return (
     <motion.section
       className="ui-section"
       aria-label={label}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: reduced ? duration.fast : duration.base, delay, ease: easeOut }}
+      initial={calm ? false : { opacity: 0, y: 8 }}
+      animate={seen ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+      onViewportEnter={() => setSeen(true)}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: calm ? duration.fast : duration.base, delay, ease: easeOut }}
     >
       {title ? <h2>{title}</h2> : null}
       {children}
