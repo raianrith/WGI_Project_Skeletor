@@ -85,14 +85,14 @@
 .paid-vs, .paid-scope { color: var(--text-secondary); font: var(--type-meta); }
 .paid-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal-500); flex: none; }
 
-.paid-legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 var(--space-3); padding: 0; list-style: none; color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+.paid-legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 var(--space-3); padding: 0; list-style: none; color: var(--text-secondary); font-size: 12px; font-weight: 500; line-height: 16px; }
 .paid-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .paid-swatch { width: 10px; height: 10px; flex: none; }
 .paid-swatch.line { width: 16px; height: 2px; background: var(--text-primary); position: relative; }
 .paid-swatch.line::after { content: ""; position: absolute; left: 5px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--text-primary); }
 .paid-plot { position: relative; }
 .paid-plot svg { width: 100%; height: auto; display: block; overflow: visible; }
-.paid-plot text { font-family: var(--font-sans); font-size: 11px; fill: var(--text-secondary); }
+.paid-plot text { font-family: var(--font-sans); font-size: 11px; font-weight: 500; fill: var(--text-secondary); }
 .paid-tip {
   position: absolute;
   z-index: 2;

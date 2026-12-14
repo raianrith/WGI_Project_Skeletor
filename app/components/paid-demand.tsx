@@ -20,6 +20,7 @@ import {
   type PaidSpanReport,
 } from "@/lib/paid";
 import { divide, formatCents, formatPercent } from "@/lib/history";
+import { fileBounds } from "@/lib/file-bounds";
 import { clients, type ClientId } from "@/lib/sample";
 import { barSlot, compactCurrency, niceTicks } from "./ui/chart-axis";
 import { Card } from "./ui/card";
@@ -388,6 +389,7 @@ function MetricCell({ value, delta, sense, versus, best }: { value: string; delt
 
 function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: PaidPlatformId[]; span: { from: string; to: string }; clients: ClientId[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  const hatchId = `paid-hatch-${useId().replace(/:/g, "")}`;
   const order = (["google", "microsoft", "linkedin"] as PaidPlatformId[]).filter((id) => platforms.includes(id));
   const rates = weeks.map((week) => weekRate(week, order));
   const peak = Math.max(...weeks.map((week) => order.reduce((sum, id) => sum + (week.costs[id] ?? 0), 0)), 0);
@@ -416,6 +418,11 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
       </ul>
       {weeks.length ? (
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Weekly spend, last 13 weeks">
+          <defs>
+            <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,0.72)" strokeWidth="2" />
+            </pattern>
+          </defs>
           {ticks.map((tick) => {
             const y = top + plotH - (tick / scale) * plotH;
             return (
@@ -440,7 +447,12 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
                   const amount = week.costs[id] ?? 0;
                   const bar = (amount / scale) * plotH;
                   y -= bar;
-                  return <rect key={id} x={left + place.x} y={y} width={place.bar} height={bar} fill={seriesColor[id]} />;
+                  return (
+                    <g key={id}>
+                      <rect x={left + place.x} y={y} width={place.bar} height={bar} fill={seriesColor[id]} />
+                      {week.partial && bar > 0 ? <rect x={left + place.x} y={y} width={place.bar} height={bar} fill={`url(#${hatchId})`} /> : null}
+                    </g>
+                  );
                 })}
                 <text x={left + place.labelX} y={height - 12} textAnchor="middle">{week.label}</text>
                 <rect x={left + index * place.band} y={top} width={place.band} height={plotH} fill="transparent" onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} />
@@ -464,7 +476,8 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
             if (rate == null) return null;
             const place = barSlot(index, weeks.length, plotW);
             const y = top + plotH - (rate / rateScale) * plotH;
-            return <circle key={weeks[index].from} cx={left + place.labelX} cy={y} r="3.5" fill="#101828" />;
+            const partial = weeks[index].partial;
+            return <circle key={weeks[index].from} cx={left + place.labelX} cy={y} r="3.5" fill={partial ? "var(--bg-card)" : "#101828"} stroke="#101828" strokeWidth={partial ? 1.5 : 0} />;
           })}
         </svg>
       ) : <p className="paid-note">No weekly spend in this range.</p>}
@@ -862,25 +875,31 @@ type TrendWeek = {
   to: string;
   label: string;
   note: string;
+  partial: boolean;
   costs: Partial<Record<PaidPlatformId, number>>;
   conversions: Partial<Record<PaidPlatformId, number>>;
 };
 
 function trendWeeks(ids: ClientId[], platforms: PaidPlatformId[]): TrendWeek[] {
   if (ids.length === 1 && ids[0] === "pq") {
-    return pqIsoWeeks.map((week) => ({
-      from: week.from,
-      to: week.to,
-      label: week.label,
-      note: week.note,
-      costs: pickPlatforms(week.costs, platforms),
-      conversions: pickPlatforms(week.conversions, platforms),
-    }));
+    return pqIsoWeeks.map((week) => {
+      const partial = week.to > fileBounds.max && week.from <= fileBounds.max;
+      const partialNote = partial ? `Partial week, data through ${monthName(Number(fileBounds.max.slice(5, 7)))} ${Number(fileBounds.max.slice(8, 10))}.` : "";
+      return {
+        from: week.from,
+        to: week.to,
+        label: week.label,
+        note: [week.note, partialNote].filter(Boolean).join(" "),
+        partial,
+        costs: pickPlatforms(week.costs, platforms),
+        conversions: pickPlatforms(week.conversions, platforms),
+      };
+    });
   }
   const map = new Map<string, TrendWeek>();
   for (const id of ids) {
     for (const week of paidTrendWeeks(id, platforms)) {
-      const current = map.get(week.from) ?? { from: week.from, to: week.to, label: week.label, note: week.note, costs: {}, conversions: {} };
+      const current = map.get(week.from) ?? { from: week.from, to: week.to, label: week.label, note: week.note, partial: week.to > fileBounds.max && week.from <= fileBounds.max, costs: {}, conversions: {} };
       for (const platform of platforms) {
         const extra = week.costs[platform] ?? 0;
         if (map.has(week.from)) current.costs[platform] = Math.round(((current.costs[platform] ?? 0) + extra) * 100) / 100;
