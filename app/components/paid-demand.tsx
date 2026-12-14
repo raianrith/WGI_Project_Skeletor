@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Lightbulb } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Lightbulb } from "lucide-react";
 import { useAudience } from "@/lib/audience";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
 import { novemberCampaignAttribution, novemberPlatformAttribution, octoberGoogleCrm, rollupAttribution } from "@/lib/paid/crm-money";
@@ -24,7 +24,6 @@ import { clients, type ClientId } from "@/lib/sample";
 import { barSlot, compactCurrency, niceTicks } from "./ui/chart-axis";
 import { Card } from "./ui/card";
 import { DeltaPill } from "./ui/delta-pill";
-import { KpiStat } from "./ui/kpi-stat";
 import { SourceLogo } from "./source-logo";
 import "./paid-demand.css";
 
@@ -128,49 +127,47 @@ export function PaidDemand() {
   const pipelineDelta = googleOn ? percentDelta(novemberPlatformAttribution.google.open, octoberGoogleCrm.open) : null;
   const wonDelta = googleOn ? percentDelta(novemberPlatformAttribution.google.won, octoberGoogleCrm.won) : null;
   const cpc = clicks ? now.cost / clicks : null;
-  const contactsPerConv = showCrm && conversions ? crm.contacts / conversions : null;
   const avgDeal = showCrm && crm.deals && pipelineNow != null ? pipelineNow / crm.deals : null;
-  const steps = [
-    { label: "Spend", value: paidMoney(now.cost), delta: percentDelta(likeNow.cost, likeThen.cost), sense: paidDeltaSense.cost, after: cpc == null ? "" : `${formatCents(cpc)} CPC` },
-    { label: "Clicks", value: countOrDash(clicks), delta: percentDelta(likeNow.clicks, likeThen.clicks), sense: paidDeltaSense.clicks, after: convRate == null ? "" : `${(convRate * 100).toFixed(1)}% conv. rate` },
-    { label: "Conversions", value: countOrDash(conversions), delta: percentDelta(likeNow.conversions, likeThen.conversions), sense: paidDeltaSense.conversions, after: contactsPerConv == null ? "" : `${contactsPerConv.toFixed(1)} contacts per conversion` },
-    { label: "HubSpot contacts", value: showCrm ? count(crm.contacts) : "—", delta: contactDelta, sense: paidDeltaSense.contacts, after: dealRate == null ? "" : `${(dealRate * 100).toFixed(1)}% deal rate` },
-    { label: "Contacts with a deal", value: showCrm ? count(crm.deals) : "—", delta: dealDelta, sense: paidDeltaSense.contactsWithDeal, after: avgDeal == null ? "" : `${paidMoney(Math.round(avgDeal))} avg per deal` },
-    { label: "Pipeline after click", value: pipelineNow == null ? "—" : paidMoney(pipelineNow), delta: pipelineDelta, sense: paidDeltaSense.pipeline, after: "" },
-    { label: "Closed-won $", value: wonNow == null ? "—" : paidMoney(wonNow), delta: wonDelta, sense: paidDeltaSense.won, after: "" },
-  ];
   const perConversion = conversions ? now.cost / conversions : null;
   const perDeal = showCrm && crm.deals ? now.cost / crm.deals : null;
-  const perPipeline = pipelineNow ? now.cost / pipelineNow : null;
+  const pipelinePerDollar = pipelineNow != null && now.cost ? Math.round(pipelineNow / now.cost) : null;
   const added = freshNote(fresh.map((item) => item.label), addedWhen(period.current));
 
   return (
     <div className="paid-demand">
       <section className="ui-section" aria-label="What paid produced">
         <h2>What paid produced</h2>
-        <Card>
-          <div className="paid-chain">
-            {steps.map((step, index) => (
-              <div className="paid-step" key={step.label}>
-                <KpiStat label={step.label} value={step.value} delta={step.delta ?? undefined} sense={step.sense} size="small" />
-                {index < steps.length - 1 ? (
-                  <div className="paid-link" aria-hidden="true">
-                    <ArrowRight size={14} />
-                    {step.after ? <span>{step.after}</span> : null}
-                  </div>
-                ) : null}
+        <div className="paid-summary">
+          <Card>
+            <div className="paid-band">
+              <p className="paid-band-label">In the ad platforms</p>
+              <div className="paid-band-grid">
+                <SummaryStat label="Spend" value={paidMoney(now.cost)} delta={percentDelta(likeNow.cost, likeThen.cost)} sense={paidDeltaSense.cost} />
+                <SummaryStat label="Clicks" value={countOrDash(clicks)} delta={percentDelta(likeNow.clicks, likeThen.clicks)} sense={paidDeltaSense.clicks} rate={cpc == null ? "" : `${formatCents(cpc)} per click`} />
+                <SummaryStat label="Conversions" value={countOrDash(conversions)} delta={percentDelta(likeNow.conversions, likeThen.conversions)} sense={paidDeltaSense.conversions} rate={convRate == null ? "" : `${(convRate * 100).toFixed(1)}% of clicks`} />
               </div>
-            ))}
-          </div>
-          <p className="paid-units">
-            <span>Cost per conversion <strong>{perConversion == null ? "—" : paidMoney(perConversion)}</strong></span>
-            <span aria-hidden="true">·</span>
-            <span>Cost per contact with a deal <strong>{perDeal == null ? "—" : paidMoney(perDeal)}</strong></span>
-            <span aria-hidden="true">·</span>
-            <span>Cost per $1 pipeline <strong>{perPipeline == null ? "—" : formatRatio(perPipeline)}</strong></span>
-          </p>
-          {added ? <p className="paid-note">{added}</p> : null}
-        </Card>
+            </div>
+            <div className="paid-band">
+              <p className="paid-band-label">In HubSpot</p>
+              <div className="paid-band-grid">
+                <SummaryStat label="Contacts" value={showCrm ? count(crm.contacts) : "—"} delta={contactDelta} sense={paidDeltaSense.contacts} />
+                <SummaryStat label="With a deal" value={showCrm ? count(crm.deals) : "—"} delta={dealDelta} sense={paidDeltaSense.contactsWithDeal} rate={dealRate == null ? "" : `${(dealRate * 100).toFixed(1)}% of contacts`} />
+                <SummaryStat label="Pipeline after click" value={pipelineNow == null ? "—" : summaryMoney(pipelineNow)} title={pipelineNow != null && Math.abs(pipelineNow) >= 100_000 ? paidMoney(pipelineNow) : undefined} delta={pipelineDelta} sense={paidDeltaSense.pipeline} rate={avgDeal == null ? "" : `${compactCurrency(avgDeal)} avg per deal`} />
+                <SummaryStat label="Closed-won" value={wonNow == null ? "—" : summaryMoney(wonNow)} title={wonNow != null && Math.abs(wonNow) >= 100_000 ? paidMoney(wonNow) : undefined} delta={wonDelta} sense={paidDeltaSense.won} />
+              </div>
+            </div>
+            <div className="paid-band paid-efficiency">
+              <p>
+                <strong>{perConversion == null ? "—" : paidMoney(perConversion)}</strong> per conversion
+                <span aria-hidden="true">·</span>
+                <strong>{perDeal == null ? "—" : paidMoney(perDeal)}</strong> per contact with a deal
+                <span aria-hidden="true">·</span>
+                <strong>{pipelinePerDollar == null ? "—" : paidMoney(pipelinePerDollar)}</strong> pipeline per $1 spent
+              </p>
+            </div>
+          </Card>
+        </div>
+        {added ? <p className="paid-change-note">{added}</p> : null}
       </section>
 
       {insights.length ? (
@@ -764,8 +761,33 @@ function sumMoney(values: (number | null)[]) {
   return paidMoney(values.reduce<number>((sum, value) => sum + (value ?? 0), 0));
 }
 
-function formatRatio(value: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(value);
+function summaryMoney(value: number) {
+  return Math.abs(value) >= 100_000 ? compactCurrency(value) : paidMoney(value);
+}
+
+function SummaryStat({
+  label,
+  value,
+  title,
+  delta,
+  sense,
+  rate = "",
+}: {
+  label: string;
+  value: string;
+  title?: string;
+  delta: number | null;
+  sense: DeltaSense;
+  rate?: string;
+}) {
+  return (
+    <div className="paid-stat">
+      <p>{label}</p>
+      <strong title={title}>{value}</strong>
+      {delta != null ? <DeltaPill value={delta} sense={sense} /> : null}
+      {rate ? <span className="paid-rate">{rate}</span> : null}
+    </div>
+  );
 }
 
 function funnelTotals(funnels: typeof novemberFunnels, id: PaidPlatformId) {
@@ -787,7 +809,7 @@ function sumFunnels(funnels: typeof novemberFunnels) {
 function freshNote(names: string[], when: string) {
   if (!names.length) return "";
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `${list} added in ${when}; excluded from comparison.`;
+  return `${list} added in ${when}; excluded from change figures.`;
 }
 
 function addedWhen(span: { label: string; from: string; to: string }) {
