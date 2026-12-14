@@ -46,22 +46,25 @@ body {
 }
 .skip:focus { top: 12px; }
 
-.app { display: flex; height: 100dvh; min-height: 0; gap: 16px; padding: 16px; overflow: hidden; }
+.app { display: flex; height: 100dvh; min-height: 0; gap: 0; padding: 0; overflow: hidden; background: var(--bg-page); }
 
 .rail {
-  width: 252px;
+  position: sticky;
+  top: 0;
+  width: 248px;
+  height: 100dvh;
   flex: none;
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
-  padding: 16px 12px 16px;
-  align-self: stretch;
+  padding: 16px 12px 12px;
   min-height: 0;
-  overflow: auto;
-  box-shadow: var(--shadow);
+  overflow: hidden;
+  box-shadow: none;
 }
 .client-switch {
   display: flex;
@@ -164,20 +167,37 @@ body {
 }
 .nav-icon { width: 18px; height: 18px; flex: none; }
 .rail nav { display: flex; flex-direction: column; gap: 2px; }
+.rail nav { flex: 1; min-height: 0; overflow: auto; }
 .rail nav a {
+  position: relative;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  border-radius: 10px;
-  color: var(--frost);
+  gap: 8px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
   text-decoration: none;
-  font-weight: 600;
-  opacity: 0.72;
-  transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease;
+  font: var(--type-body);
+  font-weight: 500;
 }
-.rail nav a.on { opacity: 1; color: var(--frost); background: rgba(255, 255, 255, 0.82); box-shadow: 0 6px 16px rgba(48, 62, 84, 0.06); }
-.rail nav a:hover { opacity: 1; color: var(--frost); background: rgba(255, 255, 255, 0.5); }
+.rail nav a.on {
+  color: var(--teal-700);
+  background: var(--teal-50);
+}
+.rail nav a.on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--teal-500);
+}
+.rail nav a:hover { color: var(--text-primary); background: var(--bg-page); }
+.rail nav a svg { flex: none; }
 .overview-rail { width: 292px; }
 .overview-rail .overview-nav { flex: 1; min-height: 0; overflow: auto; }
 .overview-nav a, .overview-nav button {
@@ -259,7 +279,7 @@ body {
 }
 .sign-out:hover { color: var(--frost); background: rgba(255, 255, 255, 0.5); }
 
-.work { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 0 2px 0; overflow: auto; }
+.work { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: auto; background: var(--bg-page); }
 .band {
   margin: 0 0 var(--space-2);
   padding: var(--card-pad);
@@ -857,7 +877,7 @@ html[data-theme="dark"] .page-head .account:hover { background: var(--ink-soft);
 .platform-num strong { display: block; }
 .platform-num span, .platform-list .lede { color: var(--quiet); font-weight: 500; }
 .platform-list li.held { color: var(--ice); }
-.sheet { padding: 0 2px 48px; }
+.sheet { width: min(1280px, 100%); margin: 0 auto; padding: var(--page-pad) var(--page-pad) 48px; }
 .sheet h2 {
   margin: var(--section-gap) 0 var(--heading-gap);
   font: var(--type-section);

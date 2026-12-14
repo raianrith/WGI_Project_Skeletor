@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AudienceProvider, useAudience, type ClientScope } from "@/lib/audience";
+import { DashboardPeriodProvider, useDashboardPeriod } from "@/lib/dashboard-period";
 import { PeriodProvider } from "@/lib/period";
+import { fileBounds } from "@/lib/pipeline";
+import { catalog, clampDate, grainLabel, grainOrder, longDate, periodLabel, type Grain } from "@/lib/spans";
 import { accountInitials, accountLabel, type SessionPayload } from "@/lib/session";
 import { productivePulled } from "@/lib/productive";
 import { clients, decisionFor } from "@/lib/sample";
@@ -12,14 +15,15 @@ import { signOut } from "../login/actions";
 import { ActionLink } from "./action-link";
 import { Select } from "./ui/select";
 import { ClientMark } from "./client-mark";
-import { Compare } from "./compare";
-import { RailNav } from "./nav-link";
+import { HealthLink, RailNav } from "./nav-link";
 
 export function Shell({ session, theme, initialScope, children }: { session: SessionPayload | null; theme: "light" | "dark"; initialScope?: ClientScope; children: React.ReactNode }) {
   return (
     <AudienceProvider session={session} initialScope={initialScope}>
       <PeriodProvider>
-        <Frame session={session} theme={theme}>{children}</Frame>
+        <DashboardPeriodProvider>
+          <Frame session={session} theme={theme}>{children}</Frame>
+        </DashboardPeriodProvider>
       </PeriodProvider>
     </AudienceProvider>
   );
@@ -72,51 +76,82 @@ function Frame({ session, theme, children }: { session: SessionPayload | null; t
   const websiteNote = organic && viewingAll ? "All clients. Totals leave out stand-ins." : undefined;
   const aggregate = home || wireHome || settings || projects || paid || organic || pipeline || onboarding || clientInfo || portal || track;
   const wire = path === "/wire" || path.startsWith("/wire/");
+  const title = home
+    ? viewingAll ? "Overview" : "Executive Overview"
+    : wireHome
+      ? viewingAll ? "Portfolio" : "Overview"
+      : paid
+        ? !viewingAll && path === "/paid" ? "Paid Demand Capture" : "Paid Media"
+        : organic
+          ? path === "/search" ? "Search Visibility" : "Website"
+          : projects
+            ? "Project Management"
+            : settings
+              ? "Settings"
+              : pipeline
+                ? "Pipeline"
+                : onboarding
+                  ? "New Client Onboarding"
+                  : clientInfo
+                    ? "Client Information"
+                    : path === "/growth"
+                      ? "Growth Engine"
+                      : path === "/leads"
+                        ? "Lead Conversion & Nurturing"
+                        : path === "/enablement"
+                          ? "Sales Enablement"
+                          : path === "/outbound"
+                            ? "Outbound & Target Account"
+                            : portal
+                              ? "Portal preview"
+                              : "WGI 360";
 
   return (
     <div className={wire || portal ? "app wire-app" : "app"}>
       <a className="skip" href="#work">
         Skip to the week
       </a>
-      {wire ? <TopBar session={session} theme={theme} /> : portal ? null : <Rail />}
+      {wire ? <TopBar session={session} theme={theme} /> : portal ? null : <Rail session={session} theme={theme} />}
       <div className="work" id="work" ref={workRef}>
-        {titled ? null : <div className="account-row">{holder}</div>}
+        {wire || portal ? null : <AppBar title={title} />}
         {titled || viewingAll ? null : <Band />}
         <div className="sheet">
-          {home ? (
-            <PageTitle title={viewingAll ? "Overview" : "Executive Overview"} account={holder} scrolled={scrolled} />
-          ) : wireHome ? (
-            <PageTitle title={viewingAll ? "Portfolio" : "Overview"} note={viewingAll ? "All clients." : undefined} account={holder} scrolled={scrolled} />
-          ) : paid ? (
-            <PageTitle title={!viewingAll && path === "/paid" ? "Paid Demand Capture" : "Paid Media"} note={paidNote} account={holder} scrolled={scrolled} />
-          ) : organic ? (
-            <PageTitle title={path === "/search" ? "Search Visibility" : "Website"} note={websiteNote} account={holder} scrolled={scrolled} />
-          ) : projects ? (
-            <PageTitle title="Project Management" note={projectNote} account={holder} scrolled={scrolled} />
-          ) : settings ? (
-            <PageTitle title="Settings" account={holder} scrolled={scrolled} />
-          ) : pipeline ? (
-            <PageTitle title="Pipeline" note={pipelineNote} account={holder} scrolled={scrolled} />
-          ) : onboarding ? (
-            <PageTitle title="New Client Onboarding" note="Name the client and the people first. Platforms are the next step." account={holder} scrolled={scrolled} />
-          ) : clientInfo ? (
-            <PageTitle title="Client Information" note="All clients. Platforms and people recorded here stay on this server." account={holder} scrolled={scrolled} />
-          ) : path === "/growth" ? (
-            <PageTitle title="Growth Engine" account={holder} scrolled={scrolled} />
-          ) : path === "/leads" ? (
-            <PageTitle title="Lead Conversion & Nurturing" account={holder} scrolled={scrolled} />
-          ) : path === "/enablement" ? (
-            <PageTitle title="Sales Enablement" account={holder} scrolled={scrolled} />
-          ) : path === "/outbound" ? (
-            <PageTitle title="Outbound & Target Account" account={holder} scrolled={scrolled} />
-          ) : portal ? (
-            <PageTitle title="Portal preview" note="What the client would see after publish. Hours, budgets, and invoices stay off this view." account={holder} scrolled={scrolled} />
-          ) : null}
-          {titled || pipeline || viewingAll ? null : <Compare />}
           {viewingAll && !aggregate ? <ChooseClient /> : children}
         </div>
       </div>
     </div>
+  );
+}
+
+function AppBar({ title }: { title: string }) {
+  const period = useDashboardPeriod();
+  return (
+    <header className="app-bar">
+      <h1>{title}</h1>
+      <div className="app-bar-tools">
+        <Select
+          label="Period"
+          value={period.grain}
+          onChange={(value) => period.chooseGrain(value as Grain)}
+          options={grainOrder.map((item) => ({ value: item, label: grainLabel[item] }))}
+        />
+        {period.grain === "custom" ? (
+          <>
+            <input type="date" aria-label="Period from" min={fileBounds.min} max={period.periodTo} value={period.periodFrom} onChange={(event) => period.setPeriodFrom(clampDate(event.target.value, fileBounds.min, period.periodTo))} />
+            <input type="date" aria-label="Period to" min={period.periodFrom} max={fileBounds.max} value={period.periodTo} onChange={(event) => period.setPeriodTo(clampDate(event.target.value, period.periodFrom, fileBounds.max))} />
+          </>
+        ) : (
+          <Select
+            label={periodLabel[period.grain]}
+            value={period.current.id}
+            onChange={period.setPeriodId}
+            options={catalog[period.grain].map((item) => ({ value: item.id, label: item.label }))}
+          />
+        )}
+        <span className="compare-chip">{period.comparison}</span>
+        <span className="as-of">Data as of {longDate(fileBounds.max)}</span>
+      </div>
+    </header>
   );
 }
 
@@ -232,8 +267,8 @@ function Account({ session }: { session: SessionPayload }) {
   );
 }
 
-function Rail() {
-  const { audience, client, scope, allowed, setScope } = useAudience();
+function Rail({ session, theme }: { session: SessionPayload | null; theme: "light" | "dark" }) {
+  const { audience, client, scope, allowed, setScope, role } = useAudience();
   const home = audience === "strategist" ? "/home" : "/";
   const choices = Object.values(clients).filter((item) => allowed.includes(item.id));
   const standIns = choices.filter((item) => item.standIn).length;
@@ -267,9 +302,19 @@ function Rail() {
         </div>
       </div>
       <RailNav />
-      <form action={signOut}>
-        <button className="sign-out" type="submit">Sign out</button>
-      </form>
+      {role === "wgi" ? (
+        <div className="rail-internal">
+          <p>Internal</p>
+          <HealthLink />
+        </div>
+      ) : null}
+      <div className="rail-foot">
+        {session ? <Account session={session} /> : null}
+        <AccountMenu role={role} theme={theme} />
+        <form action={signOut}>
+          <button className="sign-out" type="submit">Sign out</button>
+        </form>
+      </div>
     </aside>
   );
 }

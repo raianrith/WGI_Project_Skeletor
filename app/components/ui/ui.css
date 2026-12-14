@@ -154,3 +154,84 @@
 .ui-empty-icon { color: var(--text-muted); }
 .ui-empty strong { font: var(--type-card-title); }
 .ui-empty p { margin: 0; color: var(--text-secondary); font: var(--type-body); }
+
+.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 64px;
+  padding: 0 var(--page-pad);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+.app-bar h1 { margin: 0; font: var(--type-page-title); letter-spacing: -0.02em; white-space: nowrap; }
+.app-bar-tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; }
+.app-bar input[type="date"] {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: var(--type-body);
+}
+.app-bar input[type="date"]:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.compare-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font: var(--type-meta);
+  white-space: nowrap;
+}
+.as-of { color: var(--text-muted); font: var(--type-meta); white-space: nowrap; }
+.rail-internal { margin-top: auto; padding-top: var(--space-3); }
+.rail-internal p {
+  margin: 0 12px 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rail-internal .rail-health,
+.rail-foot .account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--type-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.rail-internal .rail-health:hover,
+.rail-foot .account:hover { background: var(--bg-page); color: var(--text-primary); }
+.rail-foot { display: grid; gap: 4px; padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.rail-foot .sign-out {
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--type-body);
+  text-align: left;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.rail-foot .sign-out:hover { background: var(--bg-page); color: var(--text-primary); }
+.rail-foot .gear { width: 36px; height: 36px; }
+.overview-nav a { align-items: center; height: 36px; min-height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
