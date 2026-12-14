@@ -36,9 +36,28 @@
   .paid-band-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.paid-insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--card-gap); align-items: start; }
-.paid-insight { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; color: var(--text-primary); font: var(--type-body); }
-.paid-insight svg { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--text-secondary); }
+.paid-insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--card-gap); align-items: stretch; }
+.paid-insights .ui-card,
+.paid-insights .ui-card-body,
+.paid-insight { height: 100%; }
+.paid-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: var(--type-body);
+  text-align: left;
+  cursor: pointer;
+}
+.paid-insight svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--text-secondary); }
+.paid-campaign.is-related td,
+.paid-compare th.is-related,
+.paid-compare td.is-related { background: var(--teal-50); }
 
 .paid-compare { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .paid-metric-col { width: 220px; }

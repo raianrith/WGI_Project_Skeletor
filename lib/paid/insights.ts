@@ -1,4 +1,7 @@
+export type InsightPlatformId = "google" | "microsoft" | "linkedin";
+
 export type InsightPlatform = {
+  id: InsightPlatformId;
   label: string;
   cost: number;
   conversions: number;
@@ -7,11 +10,22 @@ export type InsightPlatform = {
 };
 
 export type InsightCampaign = {
+  platform: InsightPlatformId;
+  name: string;
   spend: number;
   conversions: number;
 };
 
-export type PaidInsight = { id: "cheaper" | "costPerDeal" | "quality" | "waste"; text: string };
+export type InsightFocus = {
+  platforms: InsightPlatformId[];
+  campaigns: { platform: InsightPlatformId; name: string }[];
+};
+
+export type PaidInsight = {
+  id: "cheaper" | "costPerDeal" | "quality" | "waste";
+  text: string;
+  focus: InsightFocus;
+};
 
 const MIN_CONTACTS = 50;
 const MIN_WASTE_SPEND = 200;
@@ -25,10 +39,10 @@ export function paidInsights(platforms: InsightPlatform[], campaigns: InsightCam
   const waste = wastedSpend(campaigns);
   const found: PaidInsight[] = [];
   const conflict = cheaper && dealCost && cheaper.platform !== dealCost.platform;
-  if (cheaper && !conflict) found.push({ id: "cheaper", text: cheaper.text });
-  if (dealCost) found.push({ id: "costPerDeal", text: dealCost.text });
-  else if (quality) found.push({ id: "quality", text: quality });
-  if (waste) found.push({ id: "waste", text: waste });
+  if (cheaper && !conflict) found.push({ id: "cheaper", text: cheaper.text, focus: { platforms: [cheaper.id], campaigns: [] } });
+  if (dealCost) found.push({ id: "costPerDeal", text: dealCost.text, focus: { platforms: [dealCost.id], campaigns: [] } });
+  else if (quality) found.push({ id: "quality", text: quality.text, focus: { platforms: [quality.id], campaigns: [] } });
+  if (waste) found.push({ id: "waste", text: waste.text, focus: { platforms: [], campaigns: waste.campaigns } });
   return found.slice(0, 3);
 }
 
@@ -43,6 +57,7 @@ function cheaperPlatform(platforms: InsightPlatform[]) {
   const less = Math.round((1 - cheap.each / dear.each) * 100);
   if (less < 1) return null;
   return {
+    id: cheap.id,
     platform: cheap.name,
     text: `${cheap.name} conversions cost ${less}% less than ${dear.name} (${dollars(cheap.each)} vs ${dollars(dear.each)}).`,
   };
@@ -59,32 +74,39 @@ function costPerDeal(platforms: InsightPlatform[]) {
   const less = Math.round((1 - cheap.each / dear.each) * 100);
   if (less < 1) return null;
   return {
+    id: cheap.id,
     platform: cheap.name,
     text: `${cheap.name} costs ${less}% less per contact who reaches a deal (${dollars(cheap.each)} vs ${dollars(dear.each)}).`,
   };
 }
 
-function leadQuality(platforms: InsightPlatform[]) {
+function leadQuality(platforms: InsightPlatform[]): { id: InsightPlatformId; text: string } | null {
   const rated = platforms
     .filter((item) => item.contacts >= MIN_CONTACTS)
     .map((item) => ({ ...item, rate: item.contactsWithDeal / item.contacts }));
-  if (rated.length < 2) return "";
+  if (rated.length < 2) return null;
   const better = rated.reduce((best, item) => (item.rate > best.rate ? item : best));
   const worse = rated.reduce((best, item) => (item.rate < best.rate ? item : best));
-  if (better.label === worse.label || worse.rate <= 0 || better.rate <= worse.rate) return "";
+  if (better.label === worse.label || worse.rate <= 0 || better.rate <= worse.rate) return null;
   const times = better.rate / worse.rate;
-  if (times < MIN_DEAL_RATIO) return "";
-  return `${shortName(better.label)} contacts are ${timesLabel(times)} more likely to reach a deal (${percent(better.rate)} vs ${percent(worse.rate)}).`;
+  if (times < MIN_DEAL_RATIO) return null;
+  return {
+    id: better.id,
+    text: `${shortName(better.label)} contacts are ${timesLabel(times)} more likely to reach a deal (${percent(better.rate)} vs ${percent(worse.rate)}).`,
+  };
 }
 
-function wastedSpend(campaigns: InsightCampaign[]) {
+function wastedSpend(campaigns: InsightCampaign[]): { text: string; campaigns: InsightFocus["campaigns"] } | null {
   const total = campaigns.reduce((sum, item) => sum + item.spend, 0);
   const quiet = campaigns.filter((item) => item.spend >= MIN_WASTE_SPEND && item.conversions === 0);
-  if (!quiet.length || total <= 0) return "";
+  if (!quiet.length || total <= 0) return null;
   const spend = quiet.reduce((sum, item) => sum + item.spend, 0);
   const share = Math.round((spend / total) * 100);
   const noun = quiet.length === 1 ? "campaign" : "campaigns";
-  return `${dollars(spend)} (${share}% of spend) went to ${quiet.length} ${noun} with no conversions.`;
+  return {
+    text: `${dollars(spend)} (${share}% of spend) went to ${quiet.length} ${noun} with no conversions.`,
+    campaigns: quiet.map((item) => ({ platform: item.platform, name: item.name })),
+  };
 }
 
 function dollars(value: number) {

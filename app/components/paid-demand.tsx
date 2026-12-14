@@ -6,7 +6,7 @@ import { useAudience } from "@/lib/audience";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
 import { novemberCampaignAttribution, novemberPlatformAttribution, octoberGoogleCrm, rollupAttribution } from "@/lib/paid/crm-money";
 import { paidDeltaSense, percentDelta, type DeltaSense } from "@/lib/paid/delta";
-import { paidInsights } from "@/lib/paid/insights";
+import { paidInsights, type InsightFocus } from "@/lib/paid/insights";
 import { pqIsoWeeks } from "@/lib/paid/iso-weeks";
 import { novemberFunnels, type FunnelCampaign } from "@/lib/paid-funnel";
 import {
@@ -65,6 +65,7 @@ export function PaidDemand() {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "cost", dir: "desc" });
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [picked, setPicked] = useState<string | null>(null);
+  const [focus, setFocus] = useState<InsightFocus | null>(null);
   const titleId = useId();
 
   const reports = dataIds.map((id) => paidSpanReport(id, period.current, period.previous, period.platforms, period.grain));
@@ -85,6 +86,7 @@ export function PaidDemand() {
     visible.map((item) => {
       const totals = funnelTotals(funnels, item.id);
       return {
+        id: item.id,
         label: item.label,
         cost: item.current.cost,
         conversions: item.current.conversions ?? 0,
@@ -92,7 +94,7 @@ export function PaidDemand() {
         contactsWithDeal: showCrm && (item.id === "google" || item.id === "microsoft") ? novemberPlatformAttribution[item.id].contactsWithDeal : totals.deals,
       };
     }),
-    rows.map((row) => ({ spend: row.spend, conversions: row.conversions })),
+    rows.map((row) => ({ platform: row.platform, name: row.name, spend: row.spend, conversions: row.conversions })),
   );
   const weeks = trendWeeks(dataIds, period.platforms);
   const pickedRow = rows.find((row) => row.key === picked) ?? null;
@@ -174,7 +176,18 @@ export function PaidDemand() {
         <div className="paid-insights" aria-label="Insights">
           {insights.map((item) => (
             <Card key={item.id}>
-              <p className="paid-insight"><Lightbulb size={16} aria-hidden="true" />{item.text}</p>
+              <button
+                type="button"
+                className="paid-insight"
+                onMouseEnter={() => setFocus(item.focus)}
+                onMouseLeave={() => setFocus(null)}
+                onFocus={() => setFocus(item.focus)}
+                onBlur={() => setFocus(null)}
+                onClick={() => revealInsight(item.focus)}
+              >
+                <Lightbulb size={16} aria-hidden="true" />
+                <span>{item.text}</span>
+              </button>
             </Card>
           ))}
         </div>
@@ -183,7 +196,7 @@ export function PaidDemand() {
       <section className="ui-section" aria-label="Platform comparison">
         <h2>Platform comparison</h2>
         <Card>
-          <Comparison platforms={visible} showTotal={visible.length > 1} showCrm={showCrm} funnels={funnels} likeNow={likeNow} likeThen={likeThen} all={now} />
+          <Comparison platforms={visible} showTotal={visible.length > 1} showCrm={showCrm} funnels={funnels} likeNow={likeNow} likeThen={likeThen} all={now} focus={focus} />
         </Card>
       </section>
 
@@ -204,6 +217,7 @@ export function PaidDemand() {
             onSort={(key) => setSort((current) => current.key === key ? { key, dir: current.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "name" ? "asc" : "desc" })}
             onToggle={(id) => setOpenGroups((current) => ({ ...current, [id]: current[id] === false }))}
             onOpen={setPicked}
+            focus={focus}
           />
         </Card>
       </section>
@@ -245,6 +259,7 @@ function Comparison({
   likeNow,
   likeThen,
   all,
+  focus,
 }: {
   platforms: PaidSpanReport["platforms"];
   showTotal: boolean;
@@ -253,6 +268,7 @@ function Comparison({
   likeNow: PaidSpanMetric;
   likeThen: PaidSpanMetric | null;
   all: PaidSpanMetric;
+  focus: InsightFocus | null;
 }) {
   const columns = platforms.map((item) => ({
     id: item.id,
@@ -283,7 +299,7 @@ function Comparison({
         <tr>
           <th scope="col" />
           {columns.map((column) => (
-            <th key={column.id} scope="col">
+            <th key={column.id} scope="col" className={focus?.platforms.includes(column.id) ? "is-related" : undefined}>
               <span className="paid-head"><SourceLogo name={column.label} />{column.label}</span>
             </th>
           ))}
@@ -318,7 +334,7 @@ function Comparison({
                   const current = row.pick(column.current, column.previous, column.crm);
                   const previous = column.fresh ? null : row.pickPrevious(column.previous, column.prior);
                   return (
-                    <td key={column.id}>
+                    <td key={column.id} className={focus?.platforms.includes(column.id) ? "is-related" : undefined}>
                       <MetricCell
                         value={row.format(current)}
                         delta={column.fresh ? null : percentDelta(current, previous)}
@@ -465,6 +481,7 @@ function CampaignTable({
   onSort,
   onToggle,
   onOpen,
+  focus,
 }: {
   rows: CampaignRow[];
   sort: { key: SortKey; dir: "asc" | "desc" };
@@ -472,6 +489,7 @@ function CampaignTable({
   onSort: (key: SortKey) => void;
   onToggle: (id: string) => void;
   onOpen: (key: string) => void;
+  focus: InsightFocus | null;
 }) {
   const headers: { key: SortKey; label: string }[] = [
     { key: "name", label: "Campaign" },
@@ -545,7 +563,7 @@ function CampaignTable({
                 {open ? group.rows.map((row) => {
                   const share = spend ? Math.round((row.spend / spend) * 100) : 0;
                   return (
-                    <tr key={row.key} className="paid-campaign" tabIndex={0} onClick={() => onOpen(row.key)} onKeyDown={(event) => { if (event.key === "Enter") onOpen(row.key); }}>
+                    <tr key={row.key} className={rowRelated(focus, row.platform, row.name) ? "paid-campaign is-related" : "paid-campaign"} data-paid-row={`${row.platform}:${row.name}`} tabIndex={0} onClick={() => onOpen(row.key)} onKeyDown={(event) => { if (event.key === "Enter") onOpen(row.key); }}>
                       <td>
                         <div className="paid-name">
                           <span className="paid-name-line">
@@ -759,6 +777,23 @@ function platformSubtotal(id: PaidPlatformId, rows: CampaignRow[], field: "deals
 function sumMoney(values: (number | null)[]) {
   if (values.every((value) => value == null)) return "—";
   return paidMoney(values.reduce<number>((sum, value) => sum + (value ?? 0), 0));
+}
+
+function rowRelated(focus: InsightFocus | null, platform: PaidPlatformId, name: string) {
+  if (!focus) return false;
+  if (focus.campaigns.some((item) => item.platform === platform && item.name === name)) return true;
+  return focus.campaigns.length === 0 && focus.platforms.includes(platform);
+}
+
+function revealInsight(focus: InsightFocus) {
+  const first = focus.campaigns[0];
+  const selector = first
+    ? `[data-paid-row="${CSS.escape(`${first.platform}:${first.name}`)}"]`
+    : focus.platforms[0]
+      ? `[data-paid-row^="${CSS.escape(focus.platforms[0])}:"]`
+      : "";
+  if (!selector) return;
+  document.querySelector(selector)?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function summaryMoney(value: number) {
