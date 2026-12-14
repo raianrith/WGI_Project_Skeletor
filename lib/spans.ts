@@ -88,6 +88,29 @@ export function chipLabel(span: Span) {
   return span.label.replace(/, \d{4}$/, "");
 }
 
+export function trailingSpans(grain: Grain, current: Span, count = 12) {
+  const series = grain === "custom" ? catalog.month : catalog[grain];
+  let index = series.findIndex((item) => item.id === current.id);
+  if (index < 0) index = series.findIndex((item) => item.from <= current.to && item.to >= current.to);
+  if (index < 0) index = series.length - 1;
+  return series.slice(Math.max(0, index - (count - 1)), index + 1);
+}
+
+export function axisText(span: Span, index: number) {
+  if (span.id.includes("-Q") || /^\d{4}$/.test(span.id)) return span.label.replace(/ \d{4}$/, "");
+  const start = parse(span.from);
+  const end = parse(span.to);
+  const month = monthName(start.getMonth() + 1).slice(0, 3);
+  if (start.getMonth() !== end.getMonth() || start.getFullYear() !== end.getFullYear()) return chipLabel(span);
+  if (index === 0 || start.getMonth() === 0) return `${month} '${String(start.getFullYear()).slice(2)}`;
+  return month;
+}
+
+export function isSelectedSpan(span: Span, current: Span, grain: Grain) {
+  if (span.id === current.id) return true;
+  return grain === "custom" && span.from <= current.to && span.to >= current.to;
+}
+
 function shiftDays(span: Span, days: number): Span {
   const from = addDays(span.from, days);
   const to = addDays(span.to, days);

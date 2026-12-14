@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useDashboardPeriod } from "@/lib/dashboard-period";
+import { axisText, chipLabel, isSelectedSpan, trailingSpans } from "@/lib/spans";
 import { Select } from "./ui/select";
 import { attributionFor } from "@/config/attribution";
 import { clientPipelineChoices, clientSourceValues, closedDealsForClient } from "@/lib/client-deals";
@@ -10,7 +12,7 @@ import { fileBounds, pipelineMoney, sourceLabel } from "@/lib/pipeline";
 
 export function ClosedWonCard({ clientId }: { clientId: string }) {
   const [hot, setHot] = useState<string | null>(null);
-  const [year, setYear] = useState<number | "all">(defaultClosedYear());
+  const { grain, current, previous } = useDashboardPeriod();
   const config = attributionFor(clientId);
   const deals = closedDealsForClient(clientId).filter((deal) => pipelineAllowed(deal, config));
   const pipelineCatalog = clientPipelineChoices(clientId);
@@ -18,34 +20,35 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
   const [pipelines, setPipelines] = useState<string[]>(pipelineCatalog.map((item) => item.id));
   const [sources, setSources] = useState<string[]>(catalog);
   const chosen = deals.filter((deal) => pipelines.includes(deal.pipeline) && sources.includes(dealSource(deal)));
-  const window = year === "all" ? null : yearSpan(year);
-  const prior = year === "all" ? null : yearSpan(year - 1);
-  const nowDeals = window ? chosen.filter((deal) => inWindow(deal, window.from, window.to)) : chosen;
-  const thenDeals = prior ? chosen.filter((deal) => inWindow(deal, prior.from, prior.to)) : [];
+  const nowDeals = chosen.filter((deal) => inWindow(deal, current.from, current.to));
+  const thenDeals = chosen.filter((deal) => inWindow(deal, previous.from, previous.to));
   const now = summarize(nowDeals, config);
   const then = summarize(thenDeals, config);
   const low = now.total.count < config.minClosedWonDeals;
-  const compare = Boolean(prior) && !low;
-  const versus = typeof year === "number" && prior ? `vs ${year - 1}` : "";
-  const buckets = (year === "all" ? fileYears().map(yearBucket) : monthsOf(year)).map((bucket) => {
-    const rows = chosen.filter((deal) => inWindow(deal, bucket.from, bucket.to));
-    return { ...bucket, summary: summarize(rows, config), sourceLines: sourceLines(rows) };
+  const compare = !low;
+  const versus = `vs ${chipLabel(previous)}`;
+  const buckets = trailingSpans(grain, current).map((span, index) => {
+    const rows = chosen.filter((deal) => inWindow(deal, span.from, span.to));
+    return {
+      ...span,
+      key: span.id,
+      axis: axisText(span, index),
+      title: span.label,
+      partial: span.from < fileBounds.min || span.to > fileBounds.max,
+      summary: summarize(rows, config),
+      sourceLines: sourceLines(rows),
+      active: isSelectedSpan(span, current, grain),
+    };
   });
   const peak = Math.max(...buckets.map((bucket) => bucket.summary.total.amount), 0);
   const scale = niceTop(peak);
-  const period = year === "all" ? "All years" : String(year);
+  const period = current.label;
 
   return (
     <figure className="chart exec-closed" onMouseLeave={() => setHot(null)}>
       <div className="won-head">
         <h3>Closed-won revenue</h3>
         <div className="exec-pipeline-filters">
-          <Select
-            label="Year"
-            value={year === "all" ? "all" : String(year)}
-            onChange={(value) => setYear(value === "all" ? "all" : Number(value))}
-            options={[{ value: "all", label: "All years" }, ...fileYears().map((item) => ({ value: String(item), label: String(item) }))]}
-          />
           <Select
             multiple
             label="Pipeline"
@@ -75,9 +78,9 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
         </div>
         <div className="won-plot">
           <div className="won-grid" aria-hidden="true">{[0, 1, 2, 3].map((line) => <span key={line} />)}</div>
-          <div className={year === "all" ? "won-cols years" : "won-cols"}>
+          <div className="won-cols">
             {buckets.map((bucket, index) => {
-              const flag = bucket.partial ? partialText(bucket) : "";
+              const flag = bucket.partial ? "Partial" : "";
               const count = bucket.summary.total.count;
               const edge = index === 0 ? "start" : index === buckets.length - 1 ? "end" : "";
               return (
@@ -93,12 +96,12 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
                   <span className="won-bar">
                     {bucket.summary.total.amount ? (
                       <span className="won-stack" style={{ height: `${(bucket.summary.total.amount / scale) * 100}%` }}>
-                        <span className="won-seg total" />
+                        <span className={bucket.active ? "won-seg total is-current" : "won-seg total"} />
                       </span>
                     ) : null}
                   </span>
                   <span className="won-label">{bucket.axis}</span>
-                  {year === "all" ? <span className="won-note">{flag}</span> : flag ? <span className="won-flag">{flag}</span> : null}
+                  {flag ? <span className="won-flag">{flag}</span> : null}
                   {hot === bucket.key ? (
                     <span className="won-tip" role="tooltip">
                       <strong>{bucket.title}</strong>

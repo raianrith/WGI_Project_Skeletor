@@ -9,7 +9,7 @@ import { color } from "@/styles/tokens";
 import { Select } from "./ui/select";
 import { deleteBudgetLine, listBudgetState, listLifecycleDays, saveBudgetLine, type BudgetLine, type BudgetState, type LifecycleDay } from "@/app/overview/actions";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
-import { addDays, clampDate, coverage, coverageNote, inSpan, iso, longDate, pad, parse, rangeLabel, type Span } from "@/lib/spans";
+import { addDays, axisText, chipLabel, clampDate, coverage, inSpan, isSelectedSpan, iso, longDate, pad, parse, rangeLabel, trailingSpans, type Span } from "@/lib/spans";
 
 const missing = "Not on file";
 
@@ -1081,21 +1081,20 @@ const dealStageGroups = pipelineChoices.filter((item) => item.id !== "all").map(
 }));
 
 function PipelineChart({ ready }: { ready: boolean }) {
-  const [year, setYear] = useState(defaultPipelineYear);
-  const [picked, setPicked] = useState<string | null>(null);
+  const { grain, current, previous } = useDashboardPeriod();
   const [stage, setStage] = useState("");
   const [pipelines, setPipelines] = useState<string[]>(pipelineIds);
   const [sources, setSources] = useState<string[]>(dealSources);
-  const [menu, setMenu] = useState<"year" | "pipeline" | "stage" | "source" | null>(null);
+  const [menu, setMenu] = useState<"pipeline" | "stage" | "source" | null>(null);
   const [stageQuery, setStageQuery] = useState("");
   const [about, setAbout] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const filterRef = useRef<HTMLDivElement>(null);
-  const months = fileMonths().filter((month) => month.year === year);
+  const periods = trailingSpans(grain, current);
   const allSources = sources.length === dealSources.length;
   const allPipelines = pipelines.length === pipelineIds.length;
   const pipelineSet = new Set(pipelines);
-  const filterKey = `${year}|${[...pipelines].sort().join(",")}|${stage}|${[...sources].sort().join(",")}`;
+  const filterKey = `${current.id}|${[...pipelines].sort().join(",")}|${stage}|${[...sources].sort().join(",")}`;
 
   useEffect(() => {
     if (!menu) return;
@@ -1113,30 +1112,31 @@ function PipelineChart({ ready }: { ready: boolean }) {
     };
   }, [menu]);
 
-  const pickedMonth = months.find((month) => month.key === picked) ?? null;
-  const focusWindow = pickedMonth ? clippedMonth(pickedMonth.year, pickedMonth.month) : clippedYear(year);
-  const prior = pickedMonth ? priorWindow(focusWindow, pickedMonth.year, pickedMonth.month) : priorYearWindow(focusWindow);
   const everyone = new Set(dealSources);
   const chosen = new Set(sources);
-  const totalNow = ready && focusWindow ? spanDealAmount(focusWindow, stage, everyone, pipelineSet) : null;
-  const totalThen = ready && prior ? spanDealAmount(prior, stage, everyone, pipelineSet) : null;
-  const selectedNow = ready && focusWindow ? spanDealAmount(focusWindow, stage, chosen, pipelineSet) : null;
-  const selectedThen = ready && prior ? spanDealAmount(prior, stage, chosen, pipelineSet) : null;
+  const totalNow = ready ? spanDealAmount(current, stage, everyone, pipelineSet) : null;
+  const totalThen = ready ? spanDealAmount(previous, stage, everyone, pipelineSet) : null;
+  const selectedNow = ready ? spanDealAmount(current, stage, chosen, pipelineSet) : null;
+  const selectedThen = ready ? spanDealAmount(previous, stage, chosen, pipelineSet) : null;
   const share = totalNow ? ((selectedNow ?? 0) / totalNow) * 100 : null;
-  const versus = prior ? (pickedMonth ? versusLabel(prior.from, prior.to, focusWindow.partial) : yearVersusLabel(prior)) : "";
-  const rows = months.map((month) => {
-    const total = monthDealAmount(month.key, stage, everyone, pipelineSet);
-    const selected = monthDealAmount(month.key, stage, chosen, pipelineSet);
-    const sourceLines = sourceBreakdown(month.key, stage, sources, pipelineSet).filter((item) => item.amount > 0);
-    const clipped = clippedMonth(month.year, month.month);
+  const versus = `vs ${chipLabel(previous)}`;
+  const rows = periods.map((span, index) => {
+    const total = spanDealAmount(span, stage, everyone, pipelineSet);
+    const selected = spanDealAmount(span, stage, chosen, pipelineSet);
+    const sourceLines = orderedSources(sources)
+      .map((source) => ({ source, label: sourceLabel(source), amount: spanDealAmount(span, stage, new Set([source]), pipelineSet) }))
+      .filter((item) => item.amount > 0);
     return {
-      ...month,
+      key: span.id,
+      label: axisText(span, index),
+      title: span.label,
       total,
       selected,
-      partial: clipped.partial,
-      flag: clipped.partial ? partialLabel(clipped, month.year, month.month) : "",
+      partial: coverage(span) === "partial",
+      flag: coverage(span) === "partial" ? "Partial" : "",
       share: total ? (selected / total) * 100 : 0,
       sourceLines,
+      active: isSelectedSpan(span, current, grain),
     };
   });
   const scale = niceTop(Math.max(...rows.map((row) => row.total), 0));
@@ -1161,33 +1161,11 @@ function PipelineChart({ ready }: { ready: boolean }) {
   const toggleSource = (value: string) => {
     setSources((currentSources) => currentSources.includes(value) ? currentSources.filter((item) => item !== value) : [...currentSources, value]);
   };
-  const chooseYear = (next: number) => {
-    setYear(next);
-    setPicked(null);
-    setMenu(null);
-  };
-  const chooseMonth = (key: string) => {
-    setPicked((currentKey) => currentKey === key ? null : key);
-  };
-
   return (
     <figure className="chart exec-pipeline">
       <div className="exec-pipeline-head">
         <h3>Pipeline created</h3>
         <div className="exec-pipeline-filters" ref={filterRef}>
-          <div className="pipe-filter">
-            <button type="button" className="pipe-button year" aria-label={`Year, ${year}`} aria-haspopup="listbox" aria-expanded={menu === "year"} disabled={!ready} onClick={() => setMenu(menu === "year" ? null : "year")}>
-              <span>{year}</span>
-              <Chevron />
-            </button>
-            {menu === "year" ? (
-              <div className="pipe-menu years" role="listbox" aria-label="Year">
-                {pipelineYears.map((item) => (
-                  <button key={item} type="button" role="option" aria-selected={year === item} className="pipe-option" onClick={() => chooseYear(item)}>{item}</button>
-                ))}
-              </div>
-            ) : null}
-          </div>
           <div className="pipe-filter">
             <button type="button" className="pipe-button" aria-label={`Pipeline, ${pipelineFilterLabel(pipelines)}`} aria-haspopup="dialog" aria-expanded={menu === "pipeline"} disabled={!ready} onClick={() => setMenu(menu === "pipeline" ? null : "pipeline")}>
               <span>{pipelineFilterLabel(pipelines)}</span>
@@ -1270,13 +1248,13 @@ function PipelineChart({ ready }: { ready: boolean }) {
           </div>
         </div>
       </div>
-      {ready ? <p className="mom-period">{pickedMonth ? `${monthName(pickedMonth.month)} ${pickedMonth.year}` : String(year)}</p> : null}
+      {ready ? <p className="mom-period">{current.label}</p> : null}
       {ready ? (
         <div className={allSources ? "mom-kpis one" : "mom-kpis"}>
-          <PipelineStat label="Total pipeline" amount={totalNow ?? 0} before={totalThen ?? 0} versus={versus} compare={Boolean(prior)} />
+          <PipelineStat label="Total pipeline" amount={totalNow ?? 0} before={totalThen ?? 0} versus={versus} compare />
           {allSources ? null : (
             <>
-              <PipelineStat label={sourceStatLabel(sources)} amount={selectedNow ?? 0} before={selectedThen ?? 0} versus={versus} compare={Boolean(prior)} />
+              <PipelineStat label={sourceStatLabel(sources)} amount={selectedNow ?? 0} before={selectedThen ?? 0} versus={versus} compare />
               <div className="mom-stat">
                 <span className="mom-stat-label">Share of total</span>
                 <span className="mom-stat-value">{share === null ? "—" : shareText(share)}</span>
@@ -1302,19 +1280,10 @@ function PipelineChart({ ready }: { ready: boolean }) {
               {rows.map((row, index) => (
                 <div
                   key={row.key}
-                  className={["mom-col", hover === row.key ? "hot" : "", picked === row.key ? "picked" : ""].filter(Boolean).join(" ")}
+                  className={["mom-col", hover === row.key ? "hot" : "", row.active ? "picked" : ""].filter(Boolean).join(" ")}
                   tabIndex={0}
-                  role="button"
-                  aria-pressed={picked === row.key}
                   aria-label={columnLabel(row, allSources)}
                   aria-describedby={`pipe-tip-${row.key}`}
-                  onClick={() => chooseMonth(row.key)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      chooseMonth(row.key);
-                    }
-                  }}
                   onMouseEnter={() => setHover(row.key)}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(row.key)}
@@ -1322,10 +1291,10 @@ function PipelineChart({ ready }: { ready: boolean }) {
                 >
                   <div className="mom-slot">
                     {row.flag ? <span className="mom-flag">{row.flag}</span> : null}
-                    <span key={`${filterKey}-back-${row.key}`} className={allSources ? `mom-fill only${row.partial ? " partial" : ""}` : `mom-fill back${row.partial ? " partial" : ""}`} style={{ height: `${barHeight(row.total, scale)}%` }} />
-                    {allSources ? null : <span key={`${filterKey}-front-${row.key}`} className="mom-fill front" style={{ height: `${barHeight(row.selected, scale)}%` }} />}
+                    <span key={`${filterKey}-back-${row.key}`} className={allSources ? `mom-fill only${row.active ? " is-current" : ""}${row.partial ? " partial" : ""}` : `mom-fill back${row.partial ? " partial" : ""}`} style={{ height: `${barHeight(row.total, scale)}%` }} />
+                    {allSources ? null : <span key={`${filterKey}-front-${row.key}`} className={`mom-fill front${row.active ? " is-current" : ""}`} style={{ height: `${barHeight(row.selected, scale)}%` }} />}
                     <div className={index < 2 ? "mom-pop start" : index > rows.length * 0.72 ? "mom-pop end" : "mom-pop"} role="tooltip" id={`pipe-tip-${row.key}`} style={{ bottom: `calc(${barHeight(row.total, scale)}% + 10px)` }}>
-                      <strong>{monthName(row.month)} {row.year}</strong>
+                      <strong>{row.title}</strong>
                       <span>Total pipeline <b>{pipelineMoney(row.total)}</b></span>
                       {allSources ? null : <span>Selected sources <b>{pipelineMoney(row.selected)}</b> ({shareText(row.share)} of total)</span>}
                       {row.sourceLines.length ? (
@@ -1337,7 +1306,7 @@ function PipelineChart({ ready }: { ready: boolean }) {
                       ) : null}
                     </div>
                   </div>
-                  <span className="mom-label">{row.month === 1 || index === 0 ? `${monthName(row.month).slice(0, 3)} '${String(row.year).slice(2)}` : monthName(row.month).slice(0, 3)}</span>
+                  <span className="mom-label">{row.label}</span>
                 </div>
               ))}
             </div>
@@ -1350,7 +1319,7 @@ function PipelineChart({ ready }: { ready: boolean }) {
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M8 7.2v4.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /><circle cx="8" cy="5" r="0.75" fill="currentColor" /></svg>
             About this data
           </button>
-          {about ? <p>HubSpot deal amount for deals created in the selected year and pipelines. Choosing a month shows that month. Original source is the deal’s analytics source. The stage is the deal’s current stage, not the stage it held in that month. A month the file does not cover completely is compared with the same days of the prior month. The year is compared with the same dates of the prior year when those dates are in the file.{fileCoverageLine(year) ? ` ${fileCoverageLine(year)}` : ""}</p> : null}
+          {about ? <p>HubSpot deal amount for deals created in each period, for the selected pipelines. The highlighted bar is the period in the top bar. Original source is the deal’s analytics source. The stage is the deal’s current stage, not the stage it held in that period.</p> : null}
         </div>
       ) : null}
     </figure>
@@ -1596,8 +1565,8 @@ function sourceBreakdown(key: string, stage: string, sources: string[], pipeline
     .sort((left, right) => right.amount - left.amount || sourceOrder.indexOf(left.source) - sourceOrder.indexOf(right.source));
 }
 
-function columnLabel(row: { month: number; year: number; total: number; selected: number; share: number; flag: string; sourceLines: { label: string; amount: number }[] }, allSources: boolean) {
-  const when = `${monthName(row.month)} ${row.year}${row.flag ? `, ${row.flag}` : ""}`;
+function columnLabel(row: { title: string; total: number; selected: number; share: number; flag: string; sourceLines: { label: string; amount: number }[] }, allSources: boolean) {
+  const when = `${row.title}${row.flag ? `, ${row.flag}` : ""}`;
   const sources = row.sourceLines.map((item) => `${item.label} ${pipelineMoney(item.amount)}`).join(", ");
   const total = allSources
     ? `${when}. Total pipeline ${pipelineMoney(row.total)}.`
