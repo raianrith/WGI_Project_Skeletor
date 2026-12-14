@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Lightbulb } from "lucide-react";
 import { useAudience } from "@/lib/audience";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
 import { novemberCampaignAttribution, novemberPlatformAttribution, octoberGoogleCrm, rollupAttribution } from "@/lib/paid/crm-money";
-import { paidDeltaSense, percentDelta, type DeltaSense } from "@/lib/paid/delta";
+import { deltaTone, paidDeltaSense, percentDelta, type DeltaSense } from "@/lib/paid/delta";
 import { paidInsights, type InsightFocus } from "@/lib/paid/insights";
 import { pqIsoWeeks } from "@/lib/paid/iso-weeks";
 import { novemberFunnels, type FunnelCampaign } from "@/lib/paid-funnel";
@@ -158,7 +158,7 @@ export function PaidDemand() {
               <div className="paid-band-grid">
                 <SummaryStat label="Contacts" amount={showCrm ? crm.contacts : null} format={(value) => count(Math.round(value))} delta={contactDelta} sense={paidDeltaSense.contacts} band={1} />
                 <SummaryStat label="With a deal" amount={showCrm ? crm.deals : null} format={(value) => count(Math.round(value))} delta={dealDelta} sense={paidDeltaSense.contactsWithDeal} rate={dealRate == null ? "" : `${(dealRate * 100).toFixed(1)}% of contacts`} band={1} />
-                <SummaryStat label="Pipeline after click" amount={pipelineNow} format={summaryMoney} title={pipelineNow != null && Math.abs(pipelineNow) >= 100_000 ? paidMoney(pipelineNow) : undefined} delta={pipelineDelta} sense={paidDeltaSense.pipeline} rate={avgDeal == null ? "" : `${compactCurrency(avgDeal)} avg per deal`} band={1} />
+                <SummaryStat label="Pipeline after click" amount={pipelineNow} format={summaryMoney} title={pipelineNow != null && Math.abs(pipelineNow) >= 100_000 ? paidMoney(pipelineNow) : undefined} delta={pipelineDelta} sense={paidDeltaSense.pipeline} rate={avgDeal == null ? "" : `${averageDeal(avgDeal)} avg per deal`} band={1} />
                 <SummaryStat label="Closed-won" amount={wonNow} format={summaryMoney} title={wonNow != null && Math.abs(wonNow) >= 100_000 ? paidMoney(wonNow) : undefined} delta={wonDelta} sense={paidDeltaSense.won} band={1} />
               </div>
             </div>
@@ -455,7 +455,13 @@ function Trend({ weeks, platforms, span }: { weeks: TrendWeek[]; platforms: Paid
             if (first < 0) return null;
             const start = barSlot(first, weeks.length, plotW);
             const end = barSlot(last, weeks.length, plotW);
-            return <motion.rect x={left + first * start.band} y={top} width={(last - first) * start.band + end.band} height={plotH} fill="rgba(16, 24, 40, 0.04)" animate={{ x: left + first * start.band, width: (last - first) * start.band + end.band }} transition={{ duration: reduced ? 0 : duration.base, ease: easeInOut }} />;
+            const shadeX = left + first * start.band;
+            const shadeW = (last - first) * start.band + end.band;
+            return (
+              <motion.g initial={false} animate={{ x: shadeX }} transition={{ duration: reduced ? 0 : duration.base, ease: easeInOut }}>
+                <motion.rect x={0} y={top} height={plotH} fill="rgba(16, 24, 40, 0.06)" initial={false} animate={{ width: shadeW }} transition={{ duration: reduced ? 0 : duration.base, ease: easeInOut }} />
+              </motion.g>
+            );
           })()}
           {weeks.map((week, index) => {
             const place = barSlot(index, weeks.length, plotW);
@@ -882,6 +888,11 @@ function summaryMoney(value: number) {
   return Math.abs(value) >= 100_000 ? compactCurrency(value) : paidMoney(value);
 }
 
+function averageDeal(value: number) {
+  const thousands = Math.round((value / 1000) * 10) / 10;
+  return `$${thousands.toFixed(1).replace(/\.0$/, "")}K`;
+}
+
 function PaidSection({ index, label, title, hold = false, children }: { index: number; label: string; title: string; hold?: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
   const delay = reduced ? 0 : hold ? duration.slow + 0.12 : index * stagger;
@@ -957,7 +968,7 @@ function SummaryStat({
       <strong title={title}>{amount == null ? "—" : format(shown)}</strong>
       {delta != null ? (
         <motion.span initial={{ opacity: 0 }} animate={{ opacity: ready ? 1 : 0 }} transition={{ duration: reduced ? duration.fast : duration.base }}>
-          <DeltaPill value={delta} sense={sense} />
+          <span className={`ui-delta ${deltaTone(delta, sense)}`}>{`${Math.abs(delta).toFixed(1)}%`}</span>
         </motion.span>
       ) : null}
       {rate ? <span className="paid-rate">{rate}</span> : null}
