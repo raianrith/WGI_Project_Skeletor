@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import * as Popover from "@radix-ui/react-popover";
+import { SlidersHorizontal } from "lucide-react";
 import { useAudience } from "@/lib/audience";
 import { monthName } from "@/lib/paid";
 import { fileBounds, pipelineChoices, pipelineDeals, pipelineMoney, sourceLabel, stageLabel, stageOrder as dealStageOrder, type PipelineDeal } from "@/lib/pipeline";
 import { ClosedWonCard } from "@/app/components/closed-won";
+import { attributionFor } from "@/config/attribution";
+import { closedDealsForClient } from "@/lib/client-deals";
+import { pipelineAllowed, summarize } from "@/lib/closed-won";
 import { color } from "@/styles/tokens";
+import { DeltaPill } from "./ui/delta-pill";
+import { EmptyState } from "./ui/empty-state";
 import { Select } from "./ui/select";
 import { deleteBudgetLine, listBudgetState, listLifecycleDays, saveBudgetLine, type BudgetLine, type BudgetState, type LifecycleDay } from "@/app/overview/actions";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
@@ -161,22 +168,7 @@ export function ExecutiveOverview() {
 
       <section aria-label="Demand it created">
         <h2>Demand it created</h2>
-        <p className="demand-note">{demandSectionNote(current)}</p>
-        <div className="exec-demand">
-          {demandCards.map((name) => (
-            <DemandCard
-              key={name}
-              title={stageTitle(name)}
-              chosen={lifecycle.includes(stageChoice[name]) ? stageChoice[name] : ""}
-              stages={lifecycle}
-              days={lifecycleDays}
-              span={current}
-              previous={previous}
-              onChoose={(stage) => chooseStage(name, stage)}
-            />
-          ))}
-        </div>
-        <FunnelChart label={current.label} stages={lifecycle} choice={stageChoice} days={lifecycleDays} span={current} onChoose={chooseStage} />
+        <FunnelChart label={current.label} stages={lifecycle} choice={stageChoice} days={lifecycleDays} span={current} previous={previous} onChoose={chooseStage} />
       </section>
 
       <section aria-label="Pipeline it produced">
@@ -192,12 +184,7 @@ export function ExecutiveOverview() {
       <section aria-label="Return on the investment">
         <h2>Return on the investment</h2>
         <div className="exec-stack">
-          <Figure
-            name="Marketing ROI"
-            value={missing}
-            window={current.label}
-            note="Marketing-sourced SAL revenue potential ÷ FY2026 budget."
-          />
+          <RoiCard clientId={clientId} span={current} budget={budgetTotal} hasBudget={activeLines.length > 0} onAdd={(button) => openBudget(true, button)} />
         </div>
       </section>
     </>
@@ -984,6 +971,7 @@ function FunnelChart({
   choice,
   days,
   span,
+  previous,
   onChoose,
 }: {
   label: string;
@@ -991,6 +979,7 @@ function FunnelChart({
   choice: Record<FunnelRow, string>;
   days: LifecycleDay[];
   span: Span;
+  previous: Span;
   onChoose: (row: FunnelRow, stage: string) => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
@@ -1008,7 +997,9 @@ function FunnelChart({
   const rows = funnel.map((name) => {
     const stage = stages.includes(choice[name]) ? choice[name] : "";
     const count = stage ? entered(days, stage, span) : null;
-    return { name, stage, count, title: stage || "Choose a stage" };
+    const before = stage ? entered(days, stage, previous) : null;
+    const delta = count != null && before ? ((count - before) / before) * 100 : null;
+    return { name, stage, count, before, delta, title: stage || "Choose a stage", spark: sparkline(days, stage, span) };
   });
   const topCount = rows[0]?.count ?? null;
 
@@ -1016,7 +1007,30 @@ function FunnelChart({
     <figure className="chart exec-funnel" aria-label={`Funnel, ${label}`}>
       <div className="funnel-head">
         <h3>Funnel</h3>
-        <p className="funnel-pill">{funnelPill(label)}</p>
+        <Popover.Root>
+          <Popover.Trigger className="ui-icon-button" aria-label="Edit stages">
+            <SlidersHorizontal size={16} aria-hidden="true" />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content className="ui-select-menu funnel-edit" align="end" sideOffset={6}>
+              {funnel.map((name, index) => (
+                <label key={name}>
+                  {name}
+                  <Select
+                    label={`Lifecycle stage for level ${index + 1}, ${name}`}
+                    value={stages.includes(choice[name]) ? choice[name] : ""}
+                    disabled={!stages.length}
+                    onChange={(value) => onChoose(name, value)}
+                    options={[
+                      { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages" },
+                      ...stages.map((stage) => ({ value: stage, label: stage })),
+                    ]}
+                  />
+                </label>
+              ))}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
       </div>
       <ol className="funnel-levels" key={label} ref={listRef}>
         {rows.map((row, index) => {
@@ -1039,22 +1053,11 @@ function FunnelChart({
                 <span className="funnel-leader" aria-hidden="true" />
                 <span className="funnel-tip" id={tipId} role="tooltip">{funnelTip(row.title, row.count, topCount)}</span>
               </div>
-              <div className="funnel-meter" aria-hidden="true">
+              <div className="funnel-meter">
                 <span className={row.count === null ? "funnel-count is-missing" : row.count === 0 ? "funnel-count is-zero" : "funnel-count"}>{countLabel}</span>
+                <DeltaPill value={row.delta} />
+                <Sparkline points={row.spark} />
               </div>
-              <label className="funnel-pick">
-                <span className="funnel-dot" aria-hidden="true" />
-                <Select
-                  label={`Lifecycle stage for level ${index + 1}, ${row.title}`}
-                  value={stages.includes(choice[row.name]) ? choice[row.name] : ""}
-                  disabled={!stages.length}
-                  onChange={(value) => onChoose(row.name, value)}
-                  options={[
-                    { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages" },
-                    ...stages.map((stage) => ({ value: stage, label: stage })),
-                  ]}
-                />
-              </label>
             </li>
           );
         })}
@@ -1601,6 +1604,60 @@ function StageSelect({ label, value, stages, onChange }: { label: string; value:
         ...stages.map((stage) => ({ value: stage, label: stage })),
       ]}
     />
+  );
+}
+
+function RoiCard({ clientId, span, budget, hasBudget, onAdd }: { clientId: string; span: Span; budget: number; hasBudget: boolean; onAdd: (button: HTMLButtonElement) => void }) {
+  const config = attributionFor(clientId);
+  const deals = closedDealsForClient(clientId).filter((deal) => pipelineAllowed(deal, config) && deal.closed >= span.from && deal.closed <= span.to);
+  const sourced = summarize(deals, config).sourced.amount;
+  if (!hasBudget || sourced <= 0) {
+    return (
+      <EmptyState
+        icon={<SlidersHorizontal size={20} />}
+        title="ROI needs a budget and marketing-sourced revenue for this period"
+        explanation="Both numbers have to be present for this period."
+        action={<button type="button" className="ui-select" onClick={(event) => onAdd(event.currentTarget)}>Add budget</button>}
+      />
+    );
+  }
+  const ratio = (sourced - budget) / budget;
+  const perDollar = sourced / budget;
+  return (
+    <div className="ui-kpi">
+      <p>Marketing ROI</p>
+      <strong>{`${(ratio * 100).toFixed(1)}%`}</strong>
+      <span className="ui-kpi-compare">{`$${perDollar.toFixed(2)} returned per $1`}</span>
+    </div>
+  );
+}
+
+function sparkline(days: LifecycleDay[], stage: string, span: Span) {
+  if (!stage) return [];
+  const start = parse(span.from).getTime();
+  const end = parse(span.to).getTime();
+  const buckets = 8;
+  const width = Math.max(1, end - start);
+  const counts = Array.from({ length: buckets }, () => 0);
+  for (const row of days) {
+    if (row.stage !== stage || !row.day) continue;
+    const time = parse(row.day).getTime();
+    if (time < start || time > end) continue;
+    const index = Math.min(buckets - 1, Math.floor(((time - start) / width) * buckets));
+    counts[index] += row.contacts;
+  }
+  return counts;
+}
+
+function Sparkline({ points }: { points: number[] }) {
+  if (!points.length) return null;
+  const max = Math.max(...points, 1);
+  const step = 64 / Math.max(points.length - 1, 1);
+  const d = points.map((point, index) => `${index === 0 ? "M" : "L"}${(index * step).toFixed(1)} ${(18 - (point / max) * 16).toFixed(1)}`).join(" ");
+  return (
+    <svg className="funnel-spark" viewBox="0 0 64 20" width="64" height="20" aria-hidden="true">
+      <path d={d} fill="none" stroke={color.teal500} strokeWidth="1.5" />
+    </svg>
   );
 }
 

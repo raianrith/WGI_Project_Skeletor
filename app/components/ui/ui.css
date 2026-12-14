@@ -154,6 +154,23 @@
 .ui-empty-icon { color: var(--text-muted); }
 .ui-empty strong { font: var(--type-card-title); }
 .ui-empty p { margin: 0; color: var(--text-secondary); font: var(--type-body); }
+.ui-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.ui-icon-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.funnel-edit { display: grid; gap: 8px; padding: 12px; }
+.funnel-edit label { display: grid; gap: 4px; color: var(--text-secondary); font: var(--type-meta); }
+.funnel-meter { display: flex; align-items: center; gap: 8px; }
+.funnel-spark { flex: none; }
 
 .app-bar {
   position: sticky;

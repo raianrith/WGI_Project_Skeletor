@@ -1156,13 +1156,14 @@ html[data-theme="dark"] .alloc-tip { background: var(--frost); color: #12312D; }
 .won-tip .influenced { background: #2B8C82; }
 .won-seg.touch,
 .won-legend .touch,
-.won-tip .touch { background: #D0D5DD; }
+.won-tip .touch { background: var(--teal-100); }
 .won-seg.unknown,
 .won-legend .unknown,
 .won-tip .unknown {
   background-color: #F2F4F7;
-  background-image: repeating-linear-gradient(-45deg, #E4E7EC, #E4E7EC 1px, transparent 1px, transparent 5px);
+  background-image: repeating-linear-gradient(45deg, #98A2B3, #98A2B3 1px, transparent 1px, transparent 4px);
 }
+.won-stack.is-current { outline: 2px solid var(--teal-500); outline-offset: 1px; }
 .won-board { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 8px; margin-top: 12px; }
 .won-y { display: flex; flex-direction: column; justify-content: space-between; height: 168px; color: #667085; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .won-y-zero { margin-top: auto; }

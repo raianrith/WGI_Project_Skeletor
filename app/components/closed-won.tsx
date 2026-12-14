@@ -70,6 +70,18 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
       <p className="mom-period">{period}</p>
       <div className="mom-kpis won-kpis">
         <WonStat label="Closed-won" amount={now.total.amount} before={then.total.amount} versus={versus} compare={compare} />
+        <WonStat label="Influenced" amount={now.influenced.amount} before={then.influenced.amount} versus={versus} compare={compare} />
+        <WonStat label="Sourced" amount={now.sourced.amount} before={then.sourced.amount} versus={versus} compare={compare} />
+        <div className="mom-stat">
+          <span className="mom-stat-label">Source coverage</span>
+          <span className="mom-stat-value">{now.total.amount ? `${((now.total.amount - now.unknown.amount) / now.total.amount * 100).toFixed(1)}%` : "—"}</span>
+        </div>
+      </div>
+      <div className="won-legend">
+        <span><i className="sourced" />Sourced</span>
+        <span><i className="influenced" />Influenced</span>
+        <span><i className="touch" />No marketing touch</span>
+        <span><i className="unknown" />Source unknown</span>
       </div>
       {low ? <p className="won-banner">Only {now.total.count} closed-won {now.total.count === 1 ? "deal" : "deals"} in this view.</p> : null}
       <div className="won-board">
@@ -95,8 +107,15 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
                 >
                   <span className="won-bar">
                     {bucket.summary.total.amount ? (
-                      <span className="won-stack" style={{ height: `${(bucket.summary.total.amount / scale) * 100}%` }}>
-                        <span className={bucket.active ? "won-seg total is-current" : "won-seg total"} />
+                      <span className={bucket.active ? "won-stack is-current" : "won-stack"} style={{ height: `${(bucket.summary.total.amount / scale) * 100}%` }}>
+                        {([
+                          ["sourced", bucket.summary.sourced.amount],
+                          ["influenced", bucket.summary.influenced.amount],
+                          ["touch", bucket.summary.noTouch.amount],
+                          ["unknown", bucket.summary.unknown.amount],
+                        ] as const).filter(([, amount]) => amount > 0).map(([name, amount]) => (
+                          <span key={name} className={`won-seg ${name}`} style={{ flexGrow: amount }} />
+                        ))}
                       </span>
                     ) : null}
                   </span>
