@@ -7,6 +7,7 @@ import { formatPoint, organicSeries, weekInScope, weekLabel, type OrganicMetric 
 import { pageRows } from "@/lib/organic-pages";
 import { queryRows } from "@/lib/organic-queries";
 import { pipelineCount, pipelineView, tally } from "@/lib/pipeline";
+import { color } from "@/styles/tokens";
 import { AnalyticsNav, WireHead } from "./wire-chrome";
 
 const demandMetrics: { id: OrganicMetric; label: string }[] = [
@@ -202,7 +203,7 @@ function WeekLine({ points, metric }: { points: { week: string; value: number }[
     <>
       <p className="chart-figure">{formatPoint(metric, last.value)} <span className="chart-unit">week of {weekLabel(last.week)}</span></p>
       <svg className="spend-line" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Weekly trend">
-        <path d={path} fill="none" stroke="#1c3328" strokeWidth="2" />
+        <path d={path} fill="none" stroke={color.teal700} strokeWidth="2" />
       </svg>
     </>
   );

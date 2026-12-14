@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
 import { Shell } from "./components/shell";
 import { currentSession } from "@/lib/current-session";
 import type { ClientScope } from "@/lib/audience";
 import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "WGI 360", template: "%s · WGI 360" },
@@ -18,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialScope: ClientScope | undefined =
     savedScope === "all" || savedScope === "pq" || savedScope === "apex" || savedScope === "northline" ? savedScope : undefined;
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={theme} className={inter.className}>
       <body>
         <Shell session={session} theme={theme} initialScope={initialScope}>{children}</Shell>
       </body>

@@ -10,6 +10,7 @@ import { novemberFunnels, type FunnelCampaign } from "@/lib/paid-funnel";
 import { pageRows } from "@/lib/organic-pages";
 import { queryRows, type QueryRow } from "@/lib/organic-queries";
 import { usePeriod } from "@/lib/period";
+import { color } from "@/styles/tokens";
 import {
   deliveredProjects,
   openProjects,
@@ -1334,9 +1335,9 @@ const queryBands: { id: QueryBand; label: string }[] = [
 
 const rankBands = [
   { label: "Top 3", color: "var(--ice)", test: (position: number) => position <= 3 },
-  { label: "4–10", color: "#3b82f6", test: (position: number) => position > 3 && position <= 10 },
-  { label: "11–20", color: "#8b5cf6", test: (position: number) => position > 10 && position <= 20 },
-  { label: "21+", color: "#8aa3a6", test: (position: number) => position > 20 },
+  { label: "4–10", color: color.teal400, test: (position: number) => position > 3 && position <= 10 },
+  { label: "11–20", color: color.teal200, test: (position: number) => position > 10 && position <= 20 },
+  { label: "21+", color: color.textMuted, test: (position: number) => position > 20 },
 ];
 
 function queryValue(metric: QueryMetric, row: QueryRow) {
@@ -2027,17 +2028,17 @@ export function Website() {
             source="Google Analytics 4"
             note="Google Analytics 4 session medium for every day in the month. November adds up to 235,579 and October adds up to 24,978. This report has no hostname, so it is the whole property, not precisionquincy.com alone. Organic search is 352 in November. The summary card counts Monday weeks, including the week of Nov 30, which runs into December 6."
             rows={[
-              { label: "Direct", value: 233360, previous: 22605, color: "#8b5cf6" },
-              { label: "CPC", value: 1537, previous: 1664, color: "#3b82f6" },
+              { label: "Direct", value: 233360, previous: 22605, color: color.teal700 },
+              { label: "CPC", value: 1537, previous: 1664, color: color.teal500 },
               { label: "Organic Search", value: 352, previous: 438, color: "var(--ice)" },
-              { label: "Not Set", value: 165, previous: 47, color: "#8d99a6" },
-              { label: "Referral", value: 80, previous: 105, color: "#8aa3a6" },
+              { label: "Not Set", value: 165, previous: 47, color: color.textMuted },
+              { label: "Referral", value: 80, previous: 105, color: color.teal200 },
               { label: "AI Assistant", value: 40, previous: 32, color: "var(--series-ink)" },
-              { label: "PPC", value: 30, previous: 75, color: "#0ea5e9" },
-              { label: "Social", value: 8, previous: 6, color: "#c2414b" },
+              { label: "PPC", value: 30, previous: 75, color: color.teal400 },
+              { label: "Social", value: 8, previous: 6, color: color.negative },
               { label: "Not Available", value: 5, previous: 4, color: "var(--quiet)" },
-              { label: "ILz", value: 2, previous: 1, color: "#94a3b8" },
-              { label: "Paid", value: 0, previous: 1, color: "#1d4ed8" },
+              { label: "ILz", value: 2, previous: 1, color: color.borderStrong },
+              { label: "Paid", value: 0, previous: 1, color: color.teal600 },
             ]}
           />
         ) : (
@@ -2058,10 +2059,10 @@ export function Website() {
             source="HubSpot"
             note="HubSpot original traffic source for contacts created that month, America/Chicago. November adds up to 81, and 10 of those are organic search, the same figures as the summary."
             rows={[
-              { label: "Paid Search", value: 44, previous: 52, color: "#3b82f6" },
-              { label: "Direct", value: 26, previous: 31, color: "#8b5cf6" },
+              { label: "Paid Search", value: 44, previous: 52, color: color.teal500 },
+              { label: "Direct", value: 26, previous: 31, color: color.teal700 },
               { label: "Organic Search", value: 10, previous: 16, color: "var(--ice)" },
-              { label: "Referrals", value: 1, previous: 3, color: "#8aa3a6" },
+              { label: "Referrals", value: 1, previous: 3, color: color.teal200 },
               { label: "AI Referrals", value: 0, previous: 2, color: "var(--series-ink)" },
               { label: "Offline", value: 0, previous: 2, color: "var(--quiet)" },
             ]}
@@ -2072,13 +2073,13 @@ export function Website() {
             source="HubSpot"
             note="HubSpot original analytics source on deals created that month. November is 133 deals and October is 194, the same totals as the summary. This file has 4 pipelines. No source means HubSpot left the field blank."
             rows={[
-              { label: "No Source", value: 43, previous: 44, color: "#8d99a6" },
+              { label: "No Source", value: 43, previous: 44, color: color.textMuted },
               { label: "Offline", value: 31, previous: 58, color: "var(--quiet)" },
-              { label: "Paid Search", value: 29, previous: 49, color: "#3b82f6" },
+              { label: "Paid Search", value: 29, previous: 49, color: color.teal500 },
               { label: "Organic Search", value: 16, previous: 19, color: "var(--ice)" },
-              { label: "Direct", value: 14, previous: 18, color: "#8b5cf6" },
+              { label: "Direct", value: 14, previous: 18, color: color.teal700 },
               { label: "AI Referrals", value: 0, previous: 3, color: "var(--series-ink)" },
-              { label: "Referrals", value: 0, previous: 3, color: "#8aa3a6" },
+              { label: "Referrals", value: 0, previous: 3, color: color.teal200 },
             ]}
           />
       </section>

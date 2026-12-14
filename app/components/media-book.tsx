@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAudience } from "@/lib/audience";
+import { color } from "@/styles/tokens";
 import { divide, formatCents, formatPercent } from "@/lib/history";
 import { novemberFunnels } from "@/lib/paid-funnel";
 import {
@@ -200,7 +201,7 @@ export function MediaBook() {
         </div>
       </figure>
       {monthValue === 11 && ids.includes("pq") && selected ? (
-        <section className="chart" aria-label="Campaign to pipeline" style={{ borderLeft: "3px solid #e36b1a" }}>
+        <section className="chart" aria-label="Campaign to pipeline" style={{ borderLeft: `3px solid ${color.warning}` }}>
           <div className="wire-panel-head">
             <h3>Campaign to pipeline</h3>
             <div className="wire-filters">
@@ -268,7 +269,7 @@ function SpendLines({ labels, series }: { labels: string[]; series: { name: stri
     <svg className="spend-line" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Spend over time">
       {series.map((item, seriesIndex) => {
         const path = item.values.map((value, index) => `${index === 0 ? "M" : "L"}${x(index)} ${y(value)}`).join(" ");
-        const ink = ["#1c3328", "#8f5c38", "#e36b1a"][seriesIndex] ?? "#1c3328";
+        const ink = [color.teal700, color.teal400, color.warning][seriesIndex] ?? color.teal700;
         return <path key={item.name} d={path} fill="none" stroke={ink} strokeWidth="2" />;
       })}
     </svg>

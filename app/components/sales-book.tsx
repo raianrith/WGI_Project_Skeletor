@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useAudience } from "@/lib/audience";
+import { color } from "@/styles/tokens";
 import { monthName } from "@/lib/paid";
 import {
   businessLabel,
@@ -59,9 +60,9 @@ function MonthLines({ points, amount }: { points: { label: string; created: numb
   const height = 180;
   const pad = 16;
   const series = [
-    { key: amount ? "createdAmount" : "created", color: "#1c3328" },
-    { key: amount ? "wonAmount" : "won", color: "#8f5c38" },
-    { key: amount ? "lostAmount" : "lost", color: "#e36b1a" },
+    { key: amount ? "createdAmount" : "created", color: color.teal700 },
+    { key: amount ? "wonAmount" : "won", color: color.teal400 },
+    { key: amount ? "lostAmount" : "lost", color: color.warning },
   ] as const;
   const peak = Math.max(1, ...points.flatMap((point) => series.map((item) => point[item.key])));
   const x = (index: number) => pad + (index * (width - pad * 2)) / (points.length - 1);

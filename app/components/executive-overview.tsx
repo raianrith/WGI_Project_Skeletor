@@ -5,6 +5,7 @@ import { useAudience } from "@/lib/audience";
 import { monthName } from "@/lib/paid";
 import { fileBounds, pipelineChoices, pipelineDeals, pipelineMoney, sourceLabel, stageLabel, stageOrder as dealStageOrder, type PipelineDeal } from "@/lib/pipeline";
 import { ClosedWonCard } from "@/app/components/closed-won";
+import { color } from "@/styles/tokens";
 import { deleteBudgetLine, listBudgetState, listLifecycleDays, saveBudgetLine, type BudgetLine, type BudgetState, type LifecycleDay } from "@/app/overview/actions";
 
 const missing = "Not on file";
@@ -338,7 +339,7 @@ function budgetDisplay(lines: BudgetLine[], hidden: string[]) {
   return rows;
 }
 
-const budgetRamp = ["#1F6F67", "#2B8C82", "#55B3A7", "#86CDC3", "#B3E1DA"];
+const budgetRamp = [color.teal600, color.teal500, color.teal400, color.teal300, color.teal200];
 
 function BudgetCard({
   items,
@@ -523,9 +524,9 @@ function DemandSpark({ values, partial }: { values: number[]; partial: boolean }
   const prev = points[points.length - 2];
   return (
     <svg className="demand-spark" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      <path d={path(solid)} fill="none" stroke="#2B8C82" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-      {partial && prev && last ? <path d={`M${prev.x.toFixed(1)} ${prev.y.toFixed(1)} L${last.x.toFixed(1)} ${last.y.toFixed(1)}`} fill="none" stroke="#2B8C82" strokeWidth="1.75" strokeLinecap="round" strokeDasharray="3 3" /> : null}
-      {last ? <circle cx={last.x} cy={last.y} r="2.5" fill="#2B8C82" /> : null}
+      <path d={path(solid)} fill="none" stroke={color.teal500} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      {partial && prev && last ? <path d={`M${prev.x.toFixed(1)} ${prev.y.toFixed(1)} L${last.x.toFixed(1)} ${last.y.toFixed(1)}`} fill="none" stroke={color.teal500} strokeWidth="1.75" strokeLinecap="round" strokeDasharray="3 3" /> : null}
+      {last ? <circle cx={last.x} cy={last.y} r="2.5" fill={color.teal500} /> : null}
     </svg>
   );
 }
@@ -1083,8 +1084,8 @@ function neckPath(width: number, topInset: number, bottomInset: number, body: nu
   ].join(" ");
 }
 
-const funnelColors = ["#D7F0EC", "#B3E1DA", "#86CDC3", "#55B3A7", "#25776F"];
-const funnelInk = ["#12312D", "#12312D", "#12312D", "#12312D", "#ffffff"];
+const funnelColors = [color.teal100, color.teal200, color.teal300, color.teal400, color.teal500];
+const funnelInk = [color.teal700, color.teal700, color.teal700, color.teal700, color.bgCard];
 
 function FunnelChart({
   label,

@@ -14,6 +14,7 @@ import { useAudience } from "@/lib/audience";
 import { centsChange, change, countChange, divide, formatCents, formatPercent, percentChange, slice, windowMeta } from "@/lib/history";
 import { usePeriod } from "@/lib/period";
 import { money, type ClientId } from "@/lib/sample";
+import { color } from "@/styles/tokens";
 import { SourceLogo } from "./source-logo";
 
 export function Home() {
@@ -85,11 +86,11 @@ function PeriodKey({ current, previous }: { current: string; previous: string })
   return (
     <ul className="legend">
       <li>
-        <span className="swatch" style={{ background: "#7ec8c3" }} />
+        <span className="swatch" style={{ background: color.teal300 }} />
         {current}
       </li>
       <li>
-        <span className="swatch" style={{ background: "#8aa3a6" }} />
+        <span className="swatch" style={{ background: color.textMuted }} />
         {previous}
       </li>
     </ul>
@@ -134,7 +135,7 @@ function MonthLines({ clientId }: { clientId: ClientId }) {
   const series = rows.map((row, index) => ({
     name: row.source.split(" · ")[0],
     values: row.values,
-    color: ["#4285F4", "#0A66C2", "var(--ice)"][index] ?? "var(--ice)",
+    color: [color.teal500, color.teal700, color.teal300][index] ?? color.teal500,
   }));
   const width = 720;
   const height = 220;
