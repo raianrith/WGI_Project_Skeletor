@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useAudience } from "@/lib/audience";
+import { Select } from "./ui/select";
 import { organicNewContacts } from "@/lib/history";
 import { organicSeries } from "@/lib/organic-history";
 import { paidMoney, paidMonths, paidView, paidYears } from "@/lib/paid";
@@ -72,11 +73,11 @@ export function Portfolio() {
           <a href="#alerts">Alerts</a>
         </nav>
         <div className="wire-filters">
-          <select aria-label="Industry" defaultValue="all"><option value="all">Industry: All</option></select>
-          <select aria-label="Solution" defaultValue="all"><option value="all">Solution: All</option></select>
-          <select aria-label="Strategist" defaultValue="all"><option value="all">Strategist: All</option></select>
-          <select aria-label="Range" defaultValue="file"><option value="file">Latest period on file</option></select>
-          <select aria-label="Compare" defaultValue="prior"><option value="prior">vs prior period</option></select>
+          <Select label="Industry" value="all" onChange={() => undefined} options={[{ value: "all", label: "Industry: All" }]} />
+          <Select label="Solution" value="all" onChange={() => undefined} options={[{ value: "all", label: "Solution: All" }]} />
+          <Select label="Strategist" value="all" onChange={() => undefined} options={[{ value: "all", label: "Strategist: All" }]} />
+          <Select label="Range" value="file" onChange={() => undefined} options={[{ value: "file", label: "Latest period on file" }]} />
+          <Select label="Compare" value="prior" onChange={() => undefined} options={[{ value: "prior", label: "vs prior period" }]} />
         </div>
       </div>
       <header className="wire-head">
@@ -166,8 +167,8 @@ export function Portfolio() {
           <div className="wire-panel-head">
             <h3>Benchmarks</h3>
             <div className="wire-filters">
-              <select aria-label="Metric" defaultValue="cpc"><option value="cpc">Metric: Cost per contact</option></select>
-              <select aria-label="Cohort" defaultValue="industry"><option value="industry">Cohort: Industry</option></select>
+              <Select label="Metric" value="cpc" onChange={() => undefined} options={[{ value: "cpc", label: "Metric: Cost per contact" }]} />
+              <Select label="Cohort" value="industry" onChange={() => undefined} options={[{ value: "industry", label: "Cohort: Industry" }]} />
             </div>
           </div>
           <div className="wire-slot">Not enough peers yet. A strip plot needs five clients in one industry. This book has one client with warehouse rows.</div>

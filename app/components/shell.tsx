@@ -10,6 +10,7 @@ import { productivePulled } from "@/lib/productive";
 import { clients, decisionFor } from "@/lib/sample";
 import { signOut } from "../login/actions";
 import { ActionLink } from "./action-link";
+import { Select } from "./ui/select";
 import { ClientMark } from "./client-mark";
 import { Compare } from "./compare";
 import { RailNav } from "./nav-link";
@@ -181,12 +182,15 @@ function TopBar({ session, theme }: { session: SessionPayload | null; theme: "li
         </div>
         <div className="mast-tools">
           {choices.length > 1 ? (
-            <select aria-label="Jump to client" value={scope} onChange={(event) => setScope(event.target.value as ClientScope)}>
-              {canViewAll ? <option value="all">Jump to client</option> : null}
-              {choices.map((item) => (
-                <option key={item.id} value={item.id}>{item.name}{item.standIn ? " (stand-in)" : ""}</option>
-              ))}
-            </select>
+            <Select
+              label="Jump to client"
+              value={scope}
+              onChange={(value) => setScope(value as ClientScope)}
+              options={[
+                ...(canViewAll ? [{ value: "all", label: "Jump to client" }] : []),
+                ...choices.map((item) => ({ value: item.id, label: `${item.name}${item.standIn ? " (stand-in)" : ""}` })),
+              ]}
+            />
           ) : null}
           <span className="mast-asof">Data as of {asOf}</span>
           <AccountHolder session={session} theme={theme} mast />
@@ -241,19 +245,15 @@ function Rail() {
         <ClientMark id={scope === "all" ? "all" : client.id} />
         <div>
           {choices.length > 1 ? (
-            <select
-                aria-label="Open client"
-                value={scope}
-                onChange={(event) => choose(event.target.value as ClientScope)}
-              >
-                <option value="all">All clients</option>
-                {choices.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                    {item.standIn ? " (stand-in)" : ""}
-                  </option>
-                ))}
-            </select>
+            <Select
+              label="Open client"
+              value={scope}
+              onChange={(value) => choose(value as ClientScope)}
+              options={[
+                { value: "all", label: "All clients" },
+                ...choices.map((item) => ({ value: item.id, label: `${item.name}${item.standIn ? " (stand-in)" : ""}` })),
+              ]}
+            />
           ) : (
             <Link href={home}>{client.name}</Link>
           )}

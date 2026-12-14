@@ -6,6 +6,7 @@ import { monthName } from "@/lib/paid";
 import { fileBounds, pipelineChoices, pipelineDeals, pipelineMoney, sourceLabel, stageLabel, stageOrder as dealStageOrder, type PipelineDeal } from "@/lib/pipeline";
 import { ClosedWonCard } from "@/app/components/closed-won";
 import { color } from "@/styles/tokens";
+import { Select } from "./ui/select";
 import { deleteBudgetLine, listBudgetState, listLifecycleDays, saveBudgetLine, type BudgetLine, type BudgetState, type LifecycleDay } from "@/app/overview/actions";
 
 const missing = "Not on file";
@@ -197,11 +198,12 @@ export function ExecutiveOverview() {
       <div className="paid-filters exec-filters" role="group" aria-label="Executive Overview Filters">
         <label>
           Comparison
-          <select value={grain} onChange={(event) => chooseGrain(event.target.value as Grain)}>
-            {(["week", "month", "biweekly", "quarter", "year", "custom"] as const).map((item) => (
-              <option key={item} value={item}>{grainLabel[item]}</option>
-            ))}
-          </select>
+          <Select
+            label="Comparison"
+            value={grain}
+            onChange={(value) => chooseGrain(value as Grain)}
+            options={(["week", "month", "biweekly", "quarter", "year", "custom"] as const).map((item) => ({ value: item, label: grainLabel[item] }))}
+          />
         </label>
         {grain === "custom" ? (
           <>
@@ -231,11 +233,12 @@ export function ExecutiveOverview() {
         ) : (
           <label>
             {periodLabel[grain]}
-            <select value={current.id} onChange={(event) => setPeriodId(event.target.value)}>
-              {catalog[grain].map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
-              ))}
-            </select>
+            <Select
+              label={periodLabel[grain]}
+              value={current.id}
+              onChange={setPeriodId}
+              options={catalog[grain].map((item) => ({ value: item.id, label: item.label }))}
+            />
           </label>
         )}
       </div>
@@ -1153,19 +1156,16 @@ function FunnelChart({
               </div>
               <label className="funnel-pick">
                 <span className="funnel-dot" aria-hidden="true" />
-                <select
-                  className="funnel-select"
-                  aria-label={`Lifecycle stage for level ${index + 1}, ${row.title}`}
-                  aria-describedby={tipId}
+                <Select
+                  label={`Lifecycle stage for level ${index + 1}, ${row.title}`}
                   value={stages.includes(choice[row.name]) ? choice[row.name] : ""}
                   disabled={!stages.length}
-                  onChange={(event) => onChoose(row.name, event.target.value)}
-                >
-                  <option value="">{stages.length ? "Choose a stage" : "No lifecycle stages are on file"}</option>
-                  {stages.map((stage) => (
-                    <option key={stage} value={stage}>{stage}</option>
-                  ))}
-                </select>
+                  onChange={(value) => onChoose(row.name, value)}
+                  options={[
+                    { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages are on file" },
+                    ...stages.map((stage) => ({ value: stage, label: stage })),
+                  ]}
+                />
               </label>
             </li>
           );
@@ -1734,12 +1734,16 @@ function Figure({ name, value, window, note, compare, goal, filter }: { name: st
 
 function StageSelect({ label, value, stages, onChange }: { label: string; value: string; stages: string[]; onChange: (stage: string) => void }) {
   return (
-    <select aria-label={label} value={stages.includes(value) ? value : ""} disabled={!stages.length} onChange={(event) => onChange(event.target.value)}>
-      <option value="">{stages.length ? "Choose a stage" : "No lifecycle stages are on file"}</option>
-      {stages.map((stage) => (
-        <option key={stage} value={stage}>{stage}</option>
-      ))}
-    </select>
+    <Select
+      label={label}
+      value={stages.includes(value) ? value : ""}
+      disabled={!stages.length}
+      onChange={onChange}
+      options={[
+        { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages are on file" },
+        ...stages.map((stage) => ({ value: stage, label: stage })),
+      ]}
+    />
   );
 }
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAudience } from "@/lib/audience";
 import { color } from "@/styles/tokens";
+import { Select } from "./ui/select";
 import { divide, formatCents, formatPercent } from "@/lib/history";
 import { novemberFunnels } from "@/lib/paid-funnel";
 import {
@@ -113,31 +114,16 @@ export function MediaBook() {
     <div className="wire">
       <AnalyticsNav>
         <label>Year
-          <select value={yearValue} onChange={(event) => setYear(event.target.value === "all" ? "all" : Number(event.target.value))}>
-            <option value="all">All Years</option>
-            {years.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+          <Select label="Year" value={String(yearValue)} onChange={(value) => setYear(value === "all" ? "all" : Number(value))} options={[{ value: "all", label: "All Years" }, ...years.map((item) => ({ value: String(item), label: String(item) }))]} />
         </label>
         <label>Month
-          <select value={monthValue} onChange={(event) => setMonth(event.target.value === "all" ? "all" : Number(event.target.value))}>
-            <option value="all">All Months</option>
-            {months.map((item) => <option key={item} value={item}>{monthName(item)}</option>)}
-          </select>
+          <Select label="Month" value={String(monthValue)} onChange={(value) => setMonth(value === "all" ? "all" : Number(value))} options={[{ value: "all", label: "All Months" }, ...months.map((item) => ({ value: String(item), label: monthName(item) }))]} />
         </label>
         <label>Platform
-          <select value={platformValue} onChange={(event) => setPlatform(event.target.value as PaidChoice)}>
-            <option value="all">All Platforms</option>
-            {platformIds.map((item) => <option key={item} value={item}>{platformLabel[item]}</option>)}
-          </select>
+          <Select label="Platform" value={platformValue} onChange={(value) => setPlatform(value as PaidChoice)} options={[{ value: "all", label: "All Platforms" }, ...platformIds.map((item) => ({ value: item, label: platformLabel[item] }))]} />
         </label>
         <label>Compare To
-          <select value={compare} onChange={(event) => setCompare(event.target.value as CompareMode)}>
-            <option value="month">Prior month</option>
-            <option value="quarter">Last 3 Months</option>
-            <option value="half">Last 6 Months</option>
-            <option value="year">Last Year</option>
-            <option value="same">Same Period Last Year</option>
-          </select>
+          <Select label="Compare To" value={compare} onChange={(value) => setCompare(value as CompareMode)} options={[{ value: "month", label: "Prior month" }, { value: "quarter", label: "Last 3 Months" }, { value: "half", label: "Last 6 Months" }, { value: "year", label: "Last Year" }, { value: "same", label: "Same Period Last Year" }]} />
         </label>
         <button type="button" className="wire-btn" disabled>Export</button>
       </AnalyticsNav>
@@ -206,9 +192,7 @@ export function MediaBook() {
             <h3>Campaign to pipeline</h3>
             <div className="wire-filters">
               <label>Campaign
-                <select value={selected.id} onChange={(event) => setCampaignId(event.target.value)}>
-                  {campaigns.map((item) => <option key={item.id} value={item.id}>{item.platform} · {item.name}</option>)}
-                </select>
+                <Select label="Campaign" value={selected.id} onChange={setCampaignId} options={campaigns.map((item) => ({ value: item.id, label: `${item.platform} · ${item.name}` }))} />
               </label>
               <Link href="/wire/pipeline">Open in Pipeline</Link>
             </div>

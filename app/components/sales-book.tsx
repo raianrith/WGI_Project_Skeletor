@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useAudience } from "@/lib/audience";
 import { color } from "@/styles/tokens";
+import { Select } from "./ui/select";
 import { monthName } from "@/lib/paid";
 import {
   businessLabel,
@@ -126,31 +127,19 @@ export function SalesBook() {
     <div className="wire">
       <AnalyticsNav>
         <label>Year
-          <select value={year} onChange={(event) => setYear(event.target.value === "all" ? "all" : Number(event.target.value))}>
-            <option value="all">All years</option>
-            {years.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+          <Select label="Year" value={String(year)} onChange={(value) => setYear(value === "all" ? "all" : Number(value))} options={[{ value: "all", label: "All years" }, ...years.map((item) => ({ value: String(item), label: String(item) }))]} />
         </label>
         <label>Month
-          <select value={month} onChange={(event) => setMonth(event.target.value === "all" ? "all" : Number(event.target.value))}>
-            <option value="all">All months</option>
-            {months.map((item) => <option key={item} value={item}>{monthName(item)}</option>)}
-          </select>
+          <Select label="Month" value={String(month)} onChange={(value) => setMonth(value === "all" ? "all" : Number(value))} options={[{ value: "all", label: "All months" }, ...months.map((item) => ({ value: String(item), label: monthName(item) }))]} />
         </label>
         <label>Pipeline
-          <select value={pipeline} onChange={(event) => setPipeline(event.target.value as PipelineChoice)}>
-            {pipelineChoices.map((item) => <option key={item.id} value={item.id}>{item.id === "all" ? "All four" : item.label}</option>)}
-          </select>
+          <Select label="Pipeline" value={pipeline} onChange={(value) => setPipeline(value as PipelineChoice)} options={pipelineChoices.map((item) => ({ value: item.id, label: item.id === "all" ? "All four" : item.label }))} />
         </label>
         <label>Owner
-          <select aria-label="Owner" defaultValue="all"><option value="all">All</option></select>
+          <Select label="Owner" value="all" onChange={() => undefined} options={[{ value: "all", label: "All" }]} />
         </label>
         <label>Compare
-          <select value={compare} onChange={(event) => setCompare(event.target.value as PipelineCompare)}>
-            <option value="month">vs prior month</option>
-            <option value="quarter">vs prior quarter</option>
-            <option value="year">vs prior year</option>
-          </select>
+          <Select label="Compare" value={compare} onChange={(value) => setCompare(value as PipelineCompare)} options={[{ value: "month", label: "vs prior month" }, { value: "quarter", label: "vs prior quarter" }, { value: "year", label: "vs prior year" }]} />
         </label>
       </AnalyticsNav>
       <WireHead

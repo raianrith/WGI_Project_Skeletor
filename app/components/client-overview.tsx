@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ClientMark } from "@/app/components/client-mark";
+import { Select } from "@/app/components/ui/select";
 import { useAudience } from "@/lib/audience";
 import { organicNewContacts } from "@/lib/history";
 import { organicSeries, weekInScope } from "@/lib/organic-history";
@@ -294,8 +295,8 @@ export function PortalPreview() {
           ))}
         </nav>
         <div className="wire-filters">
-          <select aria-label="Range" defaultValue="file"><option value="file">Latest period on file</option></select>
-          <select aria-label="Compare" defaultValue="prior"><option value="prior">vs prior period</option></select>
+          <Select label="Range" value="file" onChange={() => undefined} options={[{ value: "file", label: "Latest period on file" }]} />
+          <Select label="Compare" value="prior" onChange={() => undefined} options={[{ value: "prior", label: "vs prior period" }]} />
         </div>
       </div>
       {pane === "Overview" ? (

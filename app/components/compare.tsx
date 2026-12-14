@@ -3,6 +3,7 @@
 import { windows, windowMeta, type WindowId } from "@/lib/history";
 import { useAudience } from "@/lib/audience";
 import { usePeriod } from "@/lib/period";
+import { Select } from "./ui/select";
 import { SourceLogo } from "./source-logo";
 
 export function Compare({ compact = false, choices }: { compact?: boolean; choices?: WindowId[] }) {
@@ -16,16 +17,15 @@ export function Compare({ compact = false, choices }: { compact?: boolean; choic
     <div className="compare">
       <label>
         Compare
-        <select
+        <Select
+          label="Compare"
           value={selected}
-          onChange={(event) => setWindow(event.target.value as WindowId)}
-        >
-          {items.map((item) => (
-            <option key={item.id} value={item.id}>
-              {clientId === "pq" && item.id === "half" ? "November vs August" : item.label}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => setWindow(value as WindowId)}
+          options={items.map((item) => ({
+            value: item.id,
+            label: clientId === "pq" && item.id === "half" ? "November vs August" : item.label,
+          }))}
+        />
       </label>
       {compact ? null : (
         <p className="lede">

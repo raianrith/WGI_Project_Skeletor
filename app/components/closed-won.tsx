@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { Select } from "./ui/select";
 import { attributionFor } from "@/config/attribution";
 import { clientPipelineChoices, clientSourceValues, closedDealsForClient } from "@/lib/client-deals";
 import { pipelineAllowed, summarize, type AttributionDeal, type ClosedSummary } from "@/lib/closed-won";
@@ -10,16 +11,12 @@ import { fileBounds, pipelineMoney, sourceLabel } from "@/lib/pipeline";
 export function ClosedWonCard({ clientId }: { clientId: string }) {
   const [hot, setHot] = useState<string | null>(null);
   const [year, setYear] = useState<number | "all">(defaultClosedYear());
-  const [menu, setMenu] = useState<"year" | "pipeline" | "source" | null>(null);
-  const filterRef = useRef<HTMLDivElement>(null);
   const config = attributionFor(clientId);
   const deals = closedDealsForClient(clientId).filter((deal) => pipelineAllowed(deal, config));
   const pipelineCatalog = clientPipelineChoices(clientId);
   const catalog = clientSourceValues(clientId);
   const [pipelines, setPipelines] = useState<string[]>(pipelineCatalog.map((item) => item.id));
   const [sources, setSources] = useState<string[]>(catalog);
-  const allPipelines = pipelines.length === pipelineCatalog.length;
-  const allSources = sources.length === catalog.length;
   const chosen = deals.filter((deal) => pipelines.includes(deal.pipeline) && sources.includes(dealSource(deal)));
   const window = year === "all" ? null : yearSpan(year);
   const prior = year === "all" ? null : yearSpan(year - 1);
@@ -38,107 +35,40 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
   const scale = niceTop(peak);
   const period = year === "all" ? "All years" : String(year);
 
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: MouseEvent) => {
-      if (!filterRef.current?.contains(event.target as Node)) setMenu(null);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenu(null);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menu]);
-
-  const togglePipeline = (value: string) => {
-    setPipelines((currentPipelines) => currentPipelines.includes(value) ? currentPipelines.filter((item) => item !== value) : [...currentPipelines, value]);
-  };
-  const toggleSource = (value: string) => {
-    setSources((currentSources) => currentSources.includes(value) ? currentSources.filter((item) => item !== value) : [...currentSources, value]);
-  };
-
   return (
     <figure className="chart exec-closed" onMouseLeave={() => setHot(null)}>
       <div className="won-head">
         <h3>Closed-won revenue</h3>
-        <div className="exec-pipeline-filters" ref={filterRef}>
-          <div className="pipe-filter">
-            <button type="button" className="pipe-button year" aria-label={`Year, ${period}`} aria-haspopup="listbox" aria-expanded={menu === "year"} onClick={() => setMenu(menu === "year" ? null : "year")}>
-              <span>{period}</span>
-              <Chevron />
-            </button>
-            {menu === "year" ? (
-              <div className="pipe-menu years" role="listbox" aria-label="Year">
-                <button type="button" role="option" aria-selected={year === "all"} className="pipe-option" onClick={() => { setYear("all"); setMenu(null); }}>All years</button>
-                {fileYears().map((item) => (
-                  <button key={item} type="button" role="option" aria-selected={year === item} className="pipe-option" onClick={() => { setYear(item); setMenu(null); }}>
-                    {item}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <div className="pipe-filter">
-            <button type="button" className="pipe-button" aria-label={`Pipeline, ${pipelineButtonLabel(pipelines, pipelineCatalog)}`} aria-haspopup="dialog" aria-expanded={menu === "pipeline"} onClick={() => setMenu(menu === "pipeline" ? null : "pipeline")}>
-              <span>{pipelineButtonLabel(pipelines, pipelineCatalog)}</span>
-              <Chevron />
-            </button>
-            {menu === "pipeline" ? (
-              <div className="pipe-menu" role="group" aria-label="Pipelines">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={allPipelines}
-                    ref={(node) => { if (node) node.indeterminate = pipelines.length > 0 && !allPipelines; }}
-                    onChange={() => setPipelines(allPipelines ? [] : pipelineCatalog.map((item) => item.id))}
-                  />
-                  All pipelines
-                </label>
-                {pipelineCatalog.map((item) => (
-                  <label key={item.id}>
-                    <input type="checkbox" checked={pipelines.includes(item.id)} onChange={() => togglePipeline(item.id)} />
-                    {item.label}
-                  </label>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <div className="pipe-filter">
-            <button type="button" className="pipe-button" aria-label={`Original traffic source, ${sourceButtonLabel(sources, catalog)}`} aria-haspopup="dialog" aria-expanded={menu === "source"} onClick={() => setMenu(menu === "source" ? null : "source")}>
-              <span>{sourceButtonLabel(sources, catalog)}</span>
-              <Chevron />
-            </button>
-            {menu === "source" ? (
-              <div className="pipe-menu" role="group" aria-label="Original traffic sources">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={allSources}
-                    ref={(node) => { if (node) node.indeterminate = sources.length > 0 && !allSources; }}
-                    onChange={() => setSources(allSources ? [] : [...catalog])}
-                  />
-                  All sources
-                </label>
-                {catalog.map((item) => (
-                  <label key={item || "none"}>
-                    <input type="checkbox" checked={sources.includes(item)} onChange={() => toggleSource(item)} />
-                    {sourceLabel(item)}
-                  </label>
-                ))}
-              </div>
-            ) : null}
-          </div>
+        <div className="exec-pipeline-filters">
+          <Select
+            label="Year"
+            value={year === "all" ? "all" : String(year)}
+            onChange={(value) => setYear(value === "all" ? "all" : Number(value))}
+            options={[{ value: "all", label: "All years" }, ...fileYears().map((item) => ({ value: String(item), label: String(item) }))]}
+          />
+          <Select
+            multiple
+            label="Pipeline"
+            placeholder="All pipelines"
+            value={pipelines}
+            onChange={setPipelines}
+            options={pipelineCatalog.map((item) => ({ value: item.id, label: item.label }))}
+          />
+          <Select
+            multiple
+            label="Original traffic source"
+            placeholder="All sources"
+            value={sources}
+            onChange={setSources}
+            options={catalog.map((item) => ({ value: item, label: sourceLabel(item) || "No source" }))}
+          />
         </div>
       </div>
       <p className="mom-period">{period}</p>
       <div className="mom-kpis won-kpis">
         <WonStat label="Closed-won" amount={now.total.amount} before={then.total.amount} versus={versus} compare={compare} />
       </div>
-      {low ? <p className="won-banner">Only {now.total.count} closed-won {now.total.count === 1 ? "deal" : "deals"} in this view. Check that won deals are moved to a Closed Won stage in HubSpot.</p> : null}
+      {low ? <p className="won-banner">Only {now.total.count} closed-won {now.total.count === 1 ? "deal" : "deals"} in this view.</p> : null}
       <div className="won-board">
         <div className="won-y" aria-hidden="true">
           {(scale > 1 ? [1, 2 / 3, 1 / 3, 0] : [0]).map((step) => <span key={step} className={scale > 1 ? undefined : "won-y-zero"}>{compactMoney(scale * step)}</span>)}
@@ -237,20 +167,6 @@ function dealSource(deal: AttributionDeal) {
   return (deal.fields.hs_analytics_source ?? "").trim();
 }
 
-function pipelineButtonLabel(selected: string[], catalog: { id: string; label: string }[]) {
-  if (selected.length === catalog.length) return "All pipelines";
-  if (selected.length === 0) return "No pipelines";
-  if (selected.length === 1) return catalog.find((item) => item.id === selected[0])?.label ?? selected[0];
-  return `${selected.length} pipelines`;
-}
-
-function sourceButtonLabel(sources: string[], catalog: string[]) {
-  if (sources.length === catalog.length) return "All sources";
-  if (sources.length === 0) return "No sources";
-  if (sources.length === 1) return sourceLabel(sources[0]);
-  return `${sources.length} sources`;
-}
-
 function inWindow(deal: AttributionDeal, from: string, to: string) {
   return Boolean(deal.closed) && deal.closed >= from && deal.closed <= to;
 }
@@ -328,10 +244,6 @@ function partialText(bucket: { from: string; to: string; year: number; month: nu
   const finish = iso(new Date(bucket.year, bucket.month, 0));
   if (bucket.to < finish) return `Partial · thru ${short(end)}`;
   return `Partial · from ${short(start)}`;
-}
-
-function Chevron() {
-  return <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
 function niceTop(max: number) {

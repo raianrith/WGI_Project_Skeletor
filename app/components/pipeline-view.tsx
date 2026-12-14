@@ -5,6 +5,7 @@ import { useAudience } from "@/lib/audience";
 import { clients } from "@/lib/sample";
 import { ClientSplit, standInSentence } from "./client-split";
 import { SourceLogo } from "./source-logo";
+import { Select } from "./ui/select";
 import { monthName } from "@/lib/paid";
 import {
   businessLabel,
@@ -394,43 +395,35 @@ export function PipelineBoard() {
       <div className="paid-filters" role="group" aria-label="Pipeline Filters">
         <label>
           Year
-          <select value={year} onChange={(event) => chooseYear(event.target.value === "all" ? "all" : Number(event.target.value))}>
-            <option value="all">All Years</option>
-            {years.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+          <Select label="Year" value={String(year)} onChange={(value) => chooseYear(value === "all" ? "all" : Number(value))} options={[{ value: "all", label: "All Years" }, ...years.map((item) => ({ value: String(item), label: String(item) }))]} />
         </label>
         <label>
           Month
-          <select
-            value={monthValue}
-            onChange={(event) => {
-              setMonth(event.target.value === "all" ? "all" : Number(event.target.value));
+          <Select
+            label="Month"
+            value={String(monthValue)}
+            onChange={(value) => {
+              setMonth(value === "all" ? "all" : Number(value));
               setShown(25);
             }}
-          >
-            <option value="all">All Months</option>
-            {months.map((item) => <option key={item} value={item}>{monthName(item)}</option>)}
-          </select>
+            options={[{ value: "all", label: "All Months" }, ...months.map((item) => ({ value: String(item), label: monthName(item) }))]}
+          />
         </label>
         <label>
           Pipeline
-          <select
+          <Select
+            label="Pipeline"
             value={pipeline}
-            onChange={(event) => {
-              setPipeline(event.target.value as PipelineChoice);
+            onChange={(value) => {
+              setPipeline(value as PipelineChoice);
               setShown(25);
             }}
-          >
-            {pipelineChoices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
+            options={pipelineChoices.map((item) => ({ value: item.id, label: item.label }))}
+          />
         </label>
         <label>
           Compare To
-          <select value={compare} onChange={(event) => setCompare(event.target.value as PipelineCompare)}>
-            {(Object.keys(pipelineCompareLabel) as PipelineCompare[]).map((item) => (
-              <option key={item} value={item}>{pipelineCompareLabel[item]}</option>
-            ))}
-          </select>
+          <Select label="Compare To" value={compare} onChange={(value) => setCompare(value as PipelineCompare)} options={(Object.keys(pipelineCompareLabel) as PipelineCompare[]).map((item) => ({ value: item, label: pipelineCompareLabel[item] }))} />
         </label>
         {compare === "custom" ? (
           <div className="paid-dates">

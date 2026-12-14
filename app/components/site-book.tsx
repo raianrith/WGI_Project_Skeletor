@@ -8,6 +8,7 @@ import { pageRows } from "@/lib/organic-pages";
 import { queryRows } from "@/lib/organic-queries";
 import { pipelineCount, pipelineView, tally } from "@/lib/pipeline";
 import { color } from "@/styles/tokens";
+import { Select } from "./ui/select";
 import { AnalyticsNav, WireHead } from "./wire-chrome";
 
 const demandMetrics: { id: OrganicMetric; label: string }[] = [
@@ -51,11 +52,11 @@ export function SiteBook() {
   return (
     <div className="wire">
       <AnalyticsNav>
-        <select aria-label="Year" defaultValue="2026"><option value="2026">Year: 2026</option></select>
-        <select aria-label="Month" defaultValue="11"><option value="11">Month: November</option></select>
-        <select aria-label="Channel" defaultValue="all"><option value="all">Channel: All</option></select>
-        <select aria-label="Hostname" defaultValue="property"><option value="property">Hostname: whole property</option></select>
-        <select aria-label="Compare" defaultValue="prior"><option value="prior">vs prior month</option></select>
+        <Select label="Year" value="2026" onChange={() => undefined} options={[{ value: "2026", label: "Year: 2026" }]} />
+        <Select label="Month" value="11" onChange={() => undefined} options={[{ value: "11", label: "Month: November" }]} />
+        <Select label="Channel" value="all" onChange={() => undefined} options={[{ value: "all", label: "Channel: All" }]} />
+        <Select label="Hostname" value="property" onChange={() => undefined} options={[{ value: "property", label: "Hostname: whole property" }]} />
+        <Select label="Compare" value="prior" onChange={() => undefined} options={[{ value: "prior", label: "vs prior month" }]} />
       </AnalyticsNav>
       <p className="wire-banner">Data quality: November overlaps a flagged GA4 window. The session report has no hostname, so totals stay the whole property. A direct flood from another host is inside that total. Search figures are precisionquincy.com.</p>
       <WireHead kicker="The site's earned demand" title="Website" />

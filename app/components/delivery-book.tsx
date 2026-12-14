@@ -3,6 +3,7 @@
 import { useAudience } from "@/lib/audience";
 import { deliveredProjects, openProjects, productiveHours, productiveMoney } from "@/lib/productive";
 import type { ProductiveProject } from "@/lib/productive";
+import { Select } from "./ui/select";
 import { AnalyticsNav, WireHead } from "./wire-chrome";
 
 function billing(project: ProductiveProject) {
@@ -40,9 +41,9 @@ export function DeliveryBook() {
   return (
     <div className="wire">
       <AnalyticsNav>
-        <select aria-label="Status" defaultValue="open"><option value="open">Status: Open</option></select>
-        <select aria-label="Billing" defaultValue="all"><option value="all">Billing: All</option></select>
-        <select aria-label="Year" defaultValue="2026"><option value="2026">Year: 2026</option></select>
+        <Select label="Status" value="open" onChange={() => undefined} options={[{ value: "open", label: "Status: Open" }]} />
+        <Select label="Billing" value="all" onChange={() => undefined} options={[{ value: "all", label: "Billing: All" }]} />
+        <Select label="Year" value="2026" onChange={() => undefined} options={[{ value: "2026", label: "Year: 2026" }]} />
       </AnalyticsNav>
       <WireHead kicker="The delivery book" title="Project Management" lede="Internal only. The portal shows project names and status, and leaves hours, budgets, and invoices off." />
       <section aria-label="The delivery book">
