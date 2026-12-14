@@ -125,7 +125,7 @@ export function MediaBook() {
         <label>Compare To
           <Select label="Compare To" value={compare} onChange={(value) => setCompare(value as CompareMode)} options={[{ value: "month", label: "Prior month" }, { value: "quarter", label: "Last 3 Months" }, { value: "half", label: "Last 6 Months" }, { value: "year", label: "Last Year" }, { value: "same", label: "Same Period Last Year" }]} />
         </label>
-        <button type="button" className="wire-btn" disabled>Export</button>
+        <button type="button" className="wire-btn" disabled>Download</button>
       </AnalyticsNav>
       <WireHead kicker="The media book" title="Paid Media" lede={`LinkedIn Ads is connected and has no analytics rows yet. It joins this tab when data arrives. ${charts.map((chart) => chart.coverage).filter(Boolean).join(" ")} Spend is weekly in the file, so the line is weeks, not days, and there is no ghost comparison series.`} />
       <section aria-label="The media book">

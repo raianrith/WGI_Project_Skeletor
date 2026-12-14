@@ -233,9 +233,9 @@ export function SalesBook() {
       <figure className="chart">
         <div className="wire-panel-head">
           <figcaption>Deals in this window</figcaption>
-          <button type="button" className="wire-btn" onClick={() => exportDeals(deals)}>Export CSV</button>
+          <button type="button" className="wire-btn" onClick={() => exportDeals(deals)}>Download CSV</button>
         </div>
-        <p className="wire-note">Showing {shown.length} of {deals.length}, by amount. The export includes the full window.</p>
+        <p className="wire-note">Showing {shown.length} of {deals.length}, by amount. The download includes the full window.</p>
         <div className="table-scroll">
           <table>
             <thead>

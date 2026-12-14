@@ -111,6 +111,13 @@ export function isSelectedSpan(span: Span, current: Span, grain: Grain) {
   return grain === "custom" && span.from <= current.to && span.to >= current.to;
 }
 
+function labelSpan(span: Span): Span {
+  if (coverage(span) !== "partial") return span;
+  const from = span.from < fileBounds.min ? fileBounds.min : span.from;
+  const to = span.to > fileBounds.max ? fileBounds.max : span.to;
+  return { ...span, label: `${chipLabel({ ...span, label: rangeLabel(from, to) })} (partial)` };
+}
+
 function shiftDays(span: Span, days: number): Span {
   const from = addDays(span.from, days);
   const to = addDays(span.to, days);
@@ -122,7 +129,7 @@ function weeks() {
   let cursor = mondayOnOrBefore(fileBounds.min);
   while (cursor <= fileBounds.max) {
     const to = addDays(cursor, 6);
-    spans.push({ id: cursor, label: rangeLabel(cursor, to), from: cursor, to });
+    spans.push(labelSpan({ id: cursor, label: rangeLabel(cursor, to), from: cursor, to }));
     cursor = addDays(cursor, 7);
   }
   return spans;
@@ -133,7 +140,7 @@ function biweeks() {
   let cursor = mondayOnOrBefore(fileBounds.min);
   while (cursor <= fileBounds.max) {
     const to = addDays(cursor, 13);
-    spans.push({ id: cursor, label: rangeLabel(cursor, to), from: cursor, to });
+    spans.push(labelSpan({ id: cursor, label: rangeLabel(cursor, to), from: cursor, to }));
     cursor = addDays(cursor, 14);
   }
   return spans;
@@ -145,7 +152,7 @@ function months() {
   let month = Number(fileBounds.min.slice(5, 7));
   const last = { year: Number(fileBounds.max.slice(0, 4)), month: Number(fileBounds.max.slice(5, 7)) };
   while (year < last.year || (year === last.year && month <= last.month)) {
-    spans.push(monthSpan(year, month));
+    spans.push(labelSpan(monthSpan(year, month)));
     month += 1;
     if (month === 13) {
       month = 1;
@@ -160,7 +167,7 @@ function quarters() {
   for (let year = Number(fileBounds.min.slice(0, 4)); year <= Number(fileBounds.max.slice(0, 4)); year += 1) {
     for (let quarter = 1; quarter <= 4; quarter += 1) {
       const span = quarterSpan(year, quarter);
-      if (span.to >= fileBounds.min && span.from <= fileBounds.max) spans.push(span);
+      if (span.to >= fileBounds.min && span.from <= fileBounds.max) spans.push(labelSpan(span));
     }
   }
   return spans;
@@ -170,7 +177,7 @@ function years() {
   const spans: Span[] = [];
   for (let year = Number(fileBounds.min.slice(0, 4)); year <= Number(fileBounds.max.slice(0, 4)); year += 1) {
     const span = yearSpan(year);
-    if (span.to >= fileBounds.min && span.from <= fileBounds.max) spans.push(span);
+    if (span.to >= fileBounds.min && span.from <= fileBounds.max) spans.push(labelSpan(span));
   }
   return spans;
 }

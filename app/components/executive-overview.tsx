@@ -11,7 +11,7 @@ import { deleteBudgetLine, listBudgetState, listLifecycleDays, saveBudgetLine, t
 import { useDashboardPeriod } from "@/lib/dashboard-period";
 import { addDays, axisText, chipLabel, clampDate, coverage, inSpan, isSelectedSpan, iso, longDate, pad, parse, rangeLabel, trailingSpans, type Span } from "@/lib/spans";
 
-const missing = "Not on file";
+const missing = "No data for this period";
 
 const budgetLines = [
   "Trade Shows",
@@ -249,14 +249,14 @@ function BudgetCard({
 }) {
   const [hot, setHot] = useState<string | null>(null);
   const tipId = useId();
-  const note = `Sum of the line items for ${span.label}. Each amount is the budget entered for its own dates, and categories still marked not on file are not in the sum.`;
+  const note = `Sum of the line items for ${span.label}. Each amount is the budget entered for its own dates. Categories without an amount are left out of the sum.`;
   return (
     <figure className="chart exec-budget" onMouseLeave={() => setHot(null)}>
       <div className="alloc-head">
         <div>
           <p className="alloc-kicker">Marketing budget</p>
           <div className="alloc-total-row">
-            <p className={items.length ? "alloc-total" : "alloc-missing"}>{items.length ? pipelineMoney(total) : missing}</p>
+            <p className={items.length ? "alloc-total" : "alloc-missing"}>{items.length ? pipelineMoney(total) : "Budget not entered"}</p>
             <span className="alloc-info">
               <button type="button" aria-label="About this total" aria-describedby={tipId}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M8 7.2v4.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /><circle cx="8" cy="5" r="0.75" fill="currentColor" /></svg>
@@ -375,7 +375,7 @@ function DemandCard({
     <article className="chart demand-card">
       <div className="demand-pick" ref={menuRef}>
         <button type="button" className="demand-stage" aria-haspopup="listbox" aria-expanded={open} disabled={!stages.length} onClick={() => setOpen((value) => !value)}>
-          <span>{stages.length ? title : "No lifecycle stages are on file"}</span>
+          <span>{stages.length ? title : "No lifecycle stages"}</span>
           <Chevron />
         </button>
         {open ? (
@@ -891,7 +891,7 @@ function funnelPill(label: string) {
 }
 
 function funnelTip(title: string, count: number | null, top: number | null) {
-  if (count === null) return `${title}. Not on file.`;
+  if (count === null) return `${title}. No data for this period.`;
   const shown = count.toLocaleString("en-US");
   if (top === null || top === 0) return `${title}. ${shown}.`;
   const pct = (count / top) * 100;
@@ -1050,7 +1050,7 @@ function FunnelChart({
                   disabled={!stages.length}
                   onChange={(value) => onChoose(row.name, value)}
                   options={[
-                    { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages are on file" },
+                    { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages" },
                     ...stages.map((stage) => ({ value: stage, label: stage })),
                   ]}
                 />
@@ -1133,7 +1133,7 @@ function PipelineChart({ ready }: { ready: boolean }) {
       total,
       selected,
       partial: coverage(span) === "partial",
-      flag: coverage(span) === "partial" ? "Partial" : "",
+      flag: coverage(span) === "partial" ? "(partial)" : "",
       share: total ? (selected / total) * 100 : 0,
       sourceLines,
       active: isSelectedSpan(span, current, grain),
@@ -1312,7 +1312,7 @@ function PipelineChart({ ready }: { ready: boolean }) {
             </div>
           </div>
         </div>
-      ) : <p className="chart-note">No HubSpot deals are on file for this client.</p>}
+      ) : <p className="chart-note">No data for this period.</p>}
       {ready ? (
         <div className="mom-about">
           <button type="button" aria-expanded={about} onClick={() => setAbout((open) => !open)}>
@@ -1583,7 +1583,7 @@ function Figure({ name, value, window, note, compare, goal, filter }: { name: st
       <p className={empty ? "exec-missing" : "exec-value"}>{value}</p>
       {note ? <p className="exec-meta">{note}</p> : null}
       {compare ? <p className={compare.down === undefined ? "exec-meta" : `exec-prior ${compare.down ? "down" : "up"}`}>{compare.text}</p> : null}
-      {goal ? <p className="exec-meta">No goal is on file.</p> : null}
+      {goal ? <p className="exec-meta">No goal entered.</p> : null}
       <p className="exec-meta">{window}</p>
     </article>
   );
@@ -1597,7 +1597,7 @@ function StageSelect({ label, value, stages, onChange }: { label: string; value:
       disabled={!stages.length}
       onChange={onChange}
       options={[
-        { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages are on file" },
+        { value: "", label: stages.length ? "Choose a stage" : "No lifecycle stages" },
         ...stages.map((stage) => ({ value: stage, label: stage })),
       ]}
     />
@@ -1609,7 +1609,7 @@ function entered(days: LifecycleDay[], stage: string, span: Span) {
 }
 
 function countMove(current: number, previous: number, span: Span) {
-  if (coverage(span) === "none") return { text: `${span.label} is not in the file.` };
+  if (coverage(span) === "none") return { text: "No data for this period." };
   if (!previous) return { text: `None in ${span.label}.` };
   const pct = ((current - previous) / previous) * 100;
   const text = `${pct > 0 ? "+" : ""}${pct.toFixed(1)}% vs ${span.label}`;
@@ -1617,7 +1617,7 @@ function countMove(current: number, previous: number, span: Span) {
 }
 
 function move(current: number, previous: number, span: Span) {
-  if (coverage(span) === "none") return { text: `${span.label} is not in the file.` };
+  if (coverage(span) === "none") return { text: "No data for this period." };
   if (!previous) return { text: `No amount in ${span.label}.` };
   const pct = ((current - previous) / previous) * 100;
   const text = `${pct > 0 ? "+" : ""}${pct.toFixed(1)}% vs ${span.label}`;

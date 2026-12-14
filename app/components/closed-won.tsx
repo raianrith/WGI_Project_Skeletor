@@ -80,7 +80,7 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
           <div className="won-grid" aria-hidden="true">{[0, 1, 2, 3].map((line) => <span key={line} />)}</div>
           <div className="won-cols">
             {buckets.map((bucket, index) => {
-              const flag = bucket.partial ? "Partial" : "";
+              const flag = bucket.partial ? "(partial)" : "";
               const count = bucket.summary.total.count;
               const edge = index === 0 ? "start" : index === buckets.length - 1 ? "end" : "";
               return (
