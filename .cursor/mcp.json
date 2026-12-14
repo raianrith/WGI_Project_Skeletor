@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "supabase-airbyte": {
+      "url": "https://mcp.supabase.com/mcp"
+    },
+    "airbyte": {
+      "url": "https://mcp.airbyte.com/mcp"
+    }
+  }
+}
