@@ -5,6 +5,7 @@ import { Shell } from "./components/shell";
 import { currentSession } from "@/lib/current-session";
 import type { ClientScope } from "@/lib/audience";
 import "./globals.css";
+import "./rail.css";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 

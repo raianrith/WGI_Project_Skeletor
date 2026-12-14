@@ -1,0 +1,15 @@
+/* Layout-level sidebar. Sticky so every page keeps a full-height white rail. */
+.app > .rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
+  background: #fff;
+}
+
+@media (max-width: 800px) {
+  .app > .rail {
+    position: static;
+    height: auto;
+  }
+}
