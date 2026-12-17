@@ -6,7 +6,7 @@ import { saveSetup, type SetupState } from "./actions";
 import { clients, type ClientId } from "@/lib/sample";
 import { accountInitials } from "@/lib/session";
 
-const order: ClientId[] = ["pq", "apex", "northline"];
+const order = Object.keys(clients) as ClientId[];
 
 export function SetupForm({
   email,
@@ -118,7 +118,6 @@ export function SetupForm({
           <label key={id}>
             <input type="checkbox" name="clients" value={id} checked={picked.includes(id)} onChange={(event) => toggleOne(id, event.target.checked)} />
             {clients[id].name}
-            {clients[id].standIn ? <small>Stand-in</small> : null}
           </label>
         ))}
       </fieldset>

@@ -7,7 +7,7 @@ const warehouse: Partial<Record<ClientId, string[]>> = {
   pq: ["hubspot", "ga4", "search-console", "google-ads", "bing-ads", "linkedin-ads"],
 };
 
-const knownOrder: ClientId[] = ["pq", "apex", "northline"];
+const knownOrder = Object.keys(clients) as ClientId[];
 
 const filePath = () => path.join(process.cwd(), ".data", "onboarding.json");
 
@@ -106,7 +106,6 @@ export async function listClientRecords(allowed: ClientId[]): Promise<StoredClie
       people: stored?.people ?? [],
       platforms: stored?.platforms ?? defaults,
       others: stored?.others ?? [],
-      standIn: clients[id].standIn,
       known: true,
       recorded: Boolean(stored),
     };
@@ -119,7 +118,6 @@ export async function listClientRecords(allowed: ClientId[]): Promise<StoredClie
       people: record.people,
       platforms: record.platforms,
       others: record.others ?? [],
-      standIn: false,
       known: false,
       recorded: true,
     }))

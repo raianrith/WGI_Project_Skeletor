@@ -1,10 +1,10 @@
-import type { ClientId } from "@/lib/sample";
+import { clientIds, type ClientId } from "@/lib/sample";
 import { applyGrowthMutation, type GrowthMutation } from "./mutate";
 import { emptyGrowth, seedFor } from "./seed";
 import { capabilities, withCriteria } from "./template";
 import type { ClientGrowth, Criteria } from "./types";
 
-const clients = ["pq", "apex", "northline", "viking"] as const;
+const clients = clientIds;
 
 function storage() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");

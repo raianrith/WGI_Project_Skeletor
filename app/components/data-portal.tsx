@@ -57,8 +57,8 @@ function nextRefresh(now: string) {
 
 export function DataPortal({ access, viewer, now }: { access: Record<string, AccessPerson[]>; viewer: string | null; now: string }) {
   const { client, clientId } = useAudience();
-  const list = client.standIn ? [] : sources[clientId] ?? [];
-  const runs = client.standIn ? [] : syncRuns[clientId] ?? [];
+  const list = sources[clientId] ?? [];
+  const runs = syncRuns[clientId] ?? [];
   const people = access[clientId] ?? [];
 
   return (

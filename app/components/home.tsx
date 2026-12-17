@@ -28,7 +28,7 @@ export function Home() {
       <h2>{strategist ? "The Book, In Five Parts" : `${client.name}, In Five Parts`}</h2>
       <p className="lede">
         {strategist
-          ? `${meta.current} against ${meta.previous}. Each part is a chart. Ice is this period, quiet is the previous one. Apex Heat Systems and Northline Composites are stand-ins.`
+          ? `${meta.current} against ${meta.previous}. Each part is a chart. Ice is this period, quiet is the previous one.`
           : `${meta.current} against ${meta.previous}. Paid media is from the warehouse. The other sections are still sample figures.`}
       </p>
       <nav className="filters section-jump" aria-label="Summary sections">
@@ -185,7 +185,6 @@ function MonthLines({ clientId }: { clientId: ClientId }) {
 export function metricRows(client: ClientId, window: ReturnType<typeof usePeriod>["window"]) {
   const now = slice(client, window, "current");
   const then = slice(client, window, "previous");
-  const held = client === "northline";
   return [
     line("Cost", "Google Ads · Cost, plus LinkedIn Ads and Microsoft Advertising", money(now.cost), money(then.cost), change(now.cost, then.cost)),
     line("Clicks", "Google Ads · Clicks, Plus LinkedIn Ads And Microsoft Advertising", now.clicks.toLocaleString("en-US"), then.clicks.toLocaleString("en-US"), countChange(now.clicks, then.clicks)),
@@ -201,9 +200,9 @@ export function metricRows(client: ClientId, window: ReturnType<typeof usePeriod
     line("Average Position", "Google Search Console · Average Position", now.gscPosition, then.gscPosition, "—"),
     line("Impression Count", "LinkedIn Pages (organic) · Impression Count", now.impressionCount.toLocaleString("en-US"), then.impressionCount.toLocaleString("en-US"), countChange(now.impressionCount, then.impressionCount)),
     line("Organic Follower Count", "LinkedIn Pages (organic) · Organic Follower Count", now.followers.toLocaleString("en-US"), then.followers.toLocaleString("en-US"), countChange(now.followers, then.followers)),
-    line("Number Of Open Deals", "HubSpot · Number Of Open Deals", String(now.openDeals), String(then.openDeals), countChange(now.openDeals, then.openDeals), held),
-    line("Total Open Deal Value", "HubSpot · Total Open Deal Value", money(now.openDealValue), money(then.openDealValue), change(now.openDealValue, then.openDealValue), held),
-    line("New Contacts First Touch", "HubSpot · New Contacts First Touch", String(now.newContacts), String(then.newContacts), countChange(now.newContacts, then.newContacts), held),
+    line("Number Of Open Deals", "HubSpot · Number Of Open Deals", String(now.openDeals), String(then.openDeals), countChange(now.openDeals, then.openDeals)),
+    line("Total Open Deal Value", "HubSpot · Total Open Deal Value", money(now.openDealValue), money(then.openDealValue), change(now.openDealValue, then.openDealValue)),
+    line("New Contacts First Touch", "HubSpot · New Contacts First Touch", String(now.newContacts), String(then.newContacts), countChange(now.newContacts, then.newContacts)),
   ];
 }
 

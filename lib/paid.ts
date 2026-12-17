@@ -1,5 +1,5 @@
 import { centsChange, change, countChange, divide, formatCents, formatPercent, percentChange } from "./history";
-import { campaignsFor, money, type Campaign, type ClientId } from "./sample";
+import { campaignsFor, type Campaign, type ClientId } from "./sample";
 
 export type PaidPlatformId = "google" | "linkedin" | "microsoft";
 export type PaidChoice = PaidPlatformId | "all";
@@ -86,18 +86,6 @@ const facts: Fact[] = [
   fact("pq", 2026, 11, "microsoft", 2901.56, 1003, 29522, 50),
   fact("pq", 2026, 12, "google", 2379.64, 280, 4087, 8, "December runs through December 14."),
   fact("pq", 2026, 12, "microsoft", 672.44, 357, 10446, 8, "December runs through December 13."),
-  fact("apex", 2026, 10, "google", 35400, 1450, 48000, 6),
-  fact("apex", 2026, 10, "linkedin", 13200, 370, 54000, 2),
-  fact("apex", 2026, 10, "microsoft", 5500, 390, 16000, 1),
-  fact("apex", 2026, 11, "google", 41000, 1620, 54000, 7),
-  fact("apex", 2026, 11, "linkedin", 15200, 420, 62000, 3),
-  fact("apex", 2026, 11, "microsoft", 6200, 440, 18000, 1),
-  fact("northline", 2026, 10, "google", 21800, 900, 30000, 3),
-  fact("northline", 2026, 10, "linkedin", 7800, 250, 36000, 1),
-  fact("northline", 2026, 10, "microsoft", 3800, 260, 11500, 1),
-  fact("northline", 2026, 11, "google", 20400, 860, 28000, 3),
-  fact("northline", 2026, 11, "linkedin", 7200, 230, 34000, 1),
-  fact("northline", 2026, 11, "microsoft", 3600, 250, 11000, 0),
 ];
 
 const weeks: WeekPoint[] = [
@@ -134,8 +122,6 @@ const decemberGoogle: Campaign[] = [
 const campaigns: DatedCampaign[] = [
   ...campaignsFor("pq").map((row) => dated("pq", 2026, 11, row)),
   ...decemberGoogle.map((row) => dated("pq", 2026, 12, row)),
-  ...campaignsFor("apex").map((row) => dated("apex", 2026, 11, row)),
-  ...campaignsFor("northline").map((row) => dated("northline", 2026, 11, row)),
 ];
 
 export type PaidTotals = {

@@ -1,8 +1,8 @@
-import { clients, type ClientId } from "./sample";
+import { clients, isClientId as knownClient, type ClientId } from "./sample";
 import { credentialsMatch } from "./session";
 
 export function isClientId(value: string | undefined): value is ClientId {
-  return value === "pq" || value === "apex" || value === "northline";
+  return knownClient(value);
 }
 
 type ClientAccount = { clientId: ClientId; email: string; password: string };

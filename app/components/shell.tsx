@@ -46,7 +46,7 @@ function Frame({ session, theme, children }: { session: SessionPayload | null; t
   const clientInfo = path === "/clients";
   const portal = path === "/portal";
   const titled = home || wireHome || paid || organic || projects || settings || pipeline || onboarding || clientInfo || portal || track;
-  const { client, scope } = useAudience();
+  const { scope } = useAudience();
   const viewingAll = scope === "all";
   const workRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -65,18 +65,18 @@ function Frame({ session, theme, children }: { session: SessionPayload | null; t
   }, [path]);
   if (path === "/login" || path.startsWith("/login/") || path === "/setup" || path === "/enter") return children;
   const holder = <AccountHolder session={session} theme={theme} />;
-  const projectNote = projects && (viewingAll || !client.standIn)
+  const projectNote = projects
     ? viewingAll
-      ? `All clients. Productive, ${productivePulled}. Totals leave out stand-ins.`
+      ? `All clients. Productive, ${productivePulled}.`
       : `Productive, ${productivePulled}.`
     : undefined;
-  const pipelineNote = pipeline && (viewingAll || !client.standIn)
+  const pipelineNote = pipeline
     ? viewingAll
-      ? "All clients. HubSpot, through December 7, 2026. Totals leave out stand-ins."
+      ? "All clients. HubSpot, through December 7, 2026."
       : "HubSpot, through December 7, 2026."
     : undefined;
-  const paidNote = paid && viewingAll ? "All clients. Totals leave out stand-ins." : undefined;
-  const websiteNote = organic && viewingAll ? "All clients. Totals leave out stand-ins." : undefined;
+  const paidNote = paid && viewingAll ? "All clients." : undefined;
+  const websiteNote = organic && viewingAll ? "All clients." : undefined;
   const aggregate = home || wireHome || settings || projects || paid || organic || pipeline || onboarding || clientInfo || portal || track;
   const title = home
     ? viewingAll ? "Overview" : "Executive Overview"
@@ -230,14 +230,11 @@ function Rail({ session, theme }: { session: SessionPayload | null; theme: "ligh
   const { audience, client, scope, allowed, setScope, role } = useAudience();
   const home = audience === "strategist" ? "/home" : "/";
   const choices = Object.values(clients).filter((item) => allowed.includes(item.id));
-  const standIns = choices.filter((item) => item.standIn).length;
   const choose = (next: ClientScope) => setScope(next);
 
   const place = scope === "all"
-    ? `${choices.length} clients${standIns ? `, ${standIns} stand-in${standIns === 1 ? "" : "s"}` : ""}`
-    : client.standIn
-      ? "Stand-in"
-      : client.place;
+    ? `${choices.length} clients`
+    : client.place;
   const clientName = scope === "all" ? "All clients" : client.name;
 
   return (
@@ -249,7 +246,7 @@ function Rail({ session, theme }: { session: SessionPayload | null; theme: "ligh
         value={scope}
         options={[
           { value: "all", label: "All clients" },
-          ...choices.map((item) => ({ value: item.id, label: `${item.name}${item.standIn ? " (stand-in)" : ""}` })),
+          ...choices.map((item) => ({ value: item.id, label: item.name })),
         ]}
         onChange={choose}
         href={choices.length > 1 ? undefined : home}
@@ -272,7 +269,7 @@ function PortalLinks() {
   const path = usePathname();
   const router = useRouter();
   const { scope, allowed, setScope, role } = useAudience();
-  const fallback = allowed.find((id) => !clients[id].standIn) ?? allowed[0] ?? "pq";
+  const fallback = allowed[0] ?? "pq";
   const clientId = scope === "all" ? fallback : scope;
   const items = [
     {
@@ -385,7 +382,7 @@ function ChooseClient() {
             <ClientMark id={item.id} />
             <span>
               <strong>{item.name}</strong>
-              <small>{item.standIn ? "Stand-in. No warehouse rows." : item.place}</small>
+              <small>{item.place}</small>
             </span>
             <button type="button" onClick={() => setScope(item.id)}>Open</button>
           </li>
@@ -460,7 +457,7 @@ function Band() {
           heading: "Two Sources Are Held",
           figure: "2",
           detail:
-            "Microsoft Advertising is 7 days late for Precision Quincy. HubSpot missed Nov 17 for Northline, a stand-in.",
+            "Microsoft Advertising is 7 days late for Precision Quincy.",
           action: "Open sources",
           href: "/sources",
         }

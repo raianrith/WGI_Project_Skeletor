@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setSession } from "./current-session";
+import { isClientId } from "./sample";
 import { type SessionClientId } from "./session";
 
 const root = path.join(process.cwd(), ".data");
@@ -22,7 +23,7 @@ function hashEmail(email: string) {
 }
 
 function isClient(value: unknown): value is SessionClientId {
-  return value === "pq" || value === "apex" || value === "northline";
+  return isClientId(value);
 }
 
 function cleanProfile(value: unknown): StoredProfile | null {

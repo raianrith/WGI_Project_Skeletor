@@ -49,7 +49,7 @@ export async function accessByClient(clientIds: string[]): Promise<Record<string
   };
   const result: Record<string, AccessPerson[]> = {};
   for (const clientId of clientIds) {
-    const account = clientId === "viking" ? "northline" : clientId;
+    const account = clientId;
     const people: AccessPerson[] = [];
     for (const [email, profile] of Object.entries(stored)) {
       if (!profile?.name || !(profile.all || profile.clients?.includes(account))) continue;

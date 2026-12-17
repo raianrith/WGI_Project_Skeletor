@@ -4,7 +4,7 @@ import { attributionFor } from "../config/attribution.ts";
 import { classifyDeal, sourceCoverage, summarize, type AttributionDeal } from "./closed-won.ts";
 
 const config = attributionFor("pq");
-const plain = attributionFor("apex");
+const plain = attributionFor("default");
 
 function deal(fields: Record<string, string | null>, contacts: AttributionDeal["contacts"] = [], extra: Partial<AttributionDeal> = {}): AttributionDeal {
   return {

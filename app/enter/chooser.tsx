@@ -65,7 +65,7 @@ export function PortalChooser({ session }: { session: SessionPayload | null }) {
   const words = greeting.split(" ");
   const many = allowed.length > 1;
   const visible = portals.filter((item) => item.id !== "health" || many);
-  const fallback = allowed.find((id) => !clients[id].standIn) ?? allowed[0];
+  const fallback = allowed[0];
   const lastId = scope !== "all" && allowed.includes(scope) ? scope : fallback;
 
   useEffect(() => {

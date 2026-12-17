@@ -5,9 +5,9 @@ import type { GrowthMutation } from "@/lib/growth-engine/mutate";
 import { commitGrowth, readGrowth } from "@/lib/growth-engine/store";
 import { withCriteria } from "@/lib/growth-engine/template";
 import type { Capability, ClientGrowth, Criteria } from "@/lib/growth-engine/types";
-import type { ClientId } from "@/lib/sample";
+import { clientIds, type ClientId } from "@/lib/sample";
 
-const known = new Set<string>(["pq", "apex", "northline", "viking"]);
+const known = new Set<string>(clientIds);
 
 function isClient(value: string): value is ClientId {
   return known.has(value);

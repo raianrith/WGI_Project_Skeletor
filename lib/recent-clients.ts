@@ -1,8 +1,8 @@
-import type { ClientId } from "./sample";
+import { clients, type ClientId } from "./sample";
 
 export type RecentVisit = { id: ClientId; at: number };
 
-const ids = new Set<ClientId>(["pq", "apex", "northline", "viking"]);
+const ids = new Set<ClientId>(Object.keys(clients) as ClientId[]);
 
 function storageKey(email: string) {
   return `wgi360.recent:${email || "session"}`;

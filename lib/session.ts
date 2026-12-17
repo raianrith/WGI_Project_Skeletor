@@ -3,7 +3,7 @@ const DAY = 24 * 60 * 60;
 
 export type SessionRole = "wgi" | "client";
 
-const clientIds = ["pq", "apex", "northline"] as const;
+const clientIds = ["pq"] as const;
 export type SessionClientId = (typeof clientIds)[number];
 
 export type SessionIdentity = {
@@ -31,7 +31,7 @@ function knownClients(value: unknown) {
   if (!Array.isArray(value)) return [];
   const ids: SessionClientId[] = [];
   for (const item of value) {
-    if ((item === "pq" || item === "apex" || item === "northline") && !ids.includes(item)) ids.push(item);
+    if ((clientIds as readonly unknown[]).includes(item) && !ids.includes(item as SessionClientId)) ids.push(item as SessionClientId);
   }
   return ids;
 }

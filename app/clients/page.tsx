@@ -5,7 +5,7 @@ import { ClientDirectory } from "./directory";
 
 export const metadata = { title: "Client Information" };
 
-const everyClient = ["pq", "apex", "northline"] as const;
+const everyClient = ["pq"] as const;
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ add?: string }> }) {
   const session = await currentSession();

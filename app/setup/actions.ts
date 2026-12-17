@@ -12,7 +12,7 @@ const maxPhoto = 2 * 1000 * 1000;
 function pickedClients(formData: FormData) {
   const ids: SessionClientId[] = [];
   for (const value of formData.getAll("clients")) {
-    if ((value === "pq" || value === "apex" || value === "northline") && !ids.includes(value)) ids.push(value);
+    if (value === "pq" && !ids.includes(value)) ids.push(value);
   }
   return ids;
 }

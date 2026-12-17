@@ -3,11 +3,11 @@
 import { deleteClientRecord, upsertClientRecord } from "@/lib/client-records";
 import { currentSession } from "@/lib/current-session";
 import { knownPlatform, readPlatformOthers } from "@/lib/onboarding";
-import { clients, type ClientId } from "@/lib/sample";
+import { clientIds, clients, type ClientId } from "@/lib/sample";
 
 export type ClientInfoState = { error: string; saved?: string; deleted?: string };
 
-const known = new Set<string>(["pq", "apex", "northline"]);
+const known = new Set<string>(clientIds);
 
 function clean(value: string, max: number) {
   return value.replace(/\s+/g, " ").trim().slice(0, max);

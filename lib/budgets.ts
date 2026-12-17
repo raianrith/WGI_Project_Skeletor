@@ -1,4 +1,4 @@
-import type { ClientId } from "@/lib/sample";
+import { clientIds, type ClientId } from "@/lib/sample";
 
 export type BudgetLine = {
   id: string;
@@ -14,7 +14,7 @@ export type BudgetState = {
   hidden: string[];
 };
 
-const clients = ["pq", "apex", "northline"] as const;
+const clients = clientIds;
 
 function storage() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");

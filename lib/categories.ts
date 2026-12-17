@@ -68,34 +68,6 @@ const paid: Record<WarehouseId, Record<WindowId, { current: [Side, Side, Side]; 
       previous: [side(346, 5637, 29, "", 0), side(0, 0, 0, "", 0), side(0, 0, 0, "", 0)],
     },
   },
-  apex: {
-    week: {
-      current: [side(460, 15200, 2, "58%", 0), side(120, 18000, 1, "", 2), side(130, 5400, 0, "47%", 0)],
-      previous: [side(430, 14100, 1, "57%", 0), side(110, 16400, 1, "", 1), side(120, 5000, 0, "46%", 0)],
-    },
-    month: {
-      current: [side(1620, 54000, 7, "61%", 0), side(420, 62000, 3, "", 4), side(440, 18000, 1, "46%", 0)],
-      previous: [side(1450, 48000, 6, "58%", 0), side(370, 54000, 2, "", 3), side(390, 16000, 1, "45%", 0)],
-    },
-    half: {
-      current: [side(1620, 54000, 7, "61%", 0), side(420, 62000, 3, "", 4), side(440, 18000, 1, "46%", 0)],
-      previous: [side(1100, 36000, 4, "52%", 0), side(280, 40000, 1, "", 2), side(300, 12000, 1, "40%", 0)],
-    },
-  },
-  northline: {
-    week: {
-      current: [side(250, 8200, 1, "49%", 0), side(70, 11000, 0, "", 1), side(78, 3600, 0, "33%", 0)],
-      previous: [side(270, 8800, 1, "50%", 0), side(74, 11600, 1, "", 1), side(76, 3500, 0, "34%", 0)],
-    },
-    month: {
-      current: [side(860, 28000, 3, "51%", 0), side(230, 34000, 1, "", 2), side(250, 11000, 0, "35%", 0)],
-      previous: [side(900, 30000, 3, "52%", 0), side(250, 36000, 1, "", 2), side(260, 11500, 1, "36%", 0)],
-    },
-    half: {
-      current: [side(860, 28000, 3, "51%", 0), side(230, 34000, 1, "", 2), side(250, 11000, 0, "35%", 0)],
-      previous: [side(620, 20000, 2, "44%", 0), side(160, 24000, 1, "", 1), side(180, 8000, 0, "30%", 0)],
-    },
-  },
 };
 
 const searchExtra: Record<WarehouseId, Record<WindowId, { current: SearchExtra; previous: SearchExtra }>> = {
@@ -103,16 +75,6 @@ const searchExtra: Record<WarehouseId, Record<WindowId, { current: SearchExtra; 
     week: { current: extra(980, 420, 18), previous: extra(910, 414, 11) },
     month: { current: extra(4100, 420, 64), previous: extra(3680, 390, 41) },
     half: { current: extra(4100, 420, 64), previous: extra(2400, 310, 22) },
-  },
-  apex: {
-    week: { current: extra(740, 260, 9), previous: extra(700, 255, 6) },
-    month: { current: extra(2860, 260, 28), previous: extra(2510, 240, 19) },
-    half: { current: extra(2860, 260, 28), previous: extra(1640, 190, 8) },
-  },
-  northline: {
-    week: { current: extra(310, 140, 4), previous: extra(340, 142, 5) },
-    month: { current: extra(1180, 140, 12), previous: extra(1320, 148, 16) },
-    half: { current: extra(1180, 140, 12), previous: extra(760, 110, 6) },
   },
 };
 
@@ -122,16 +84,6 @@ const siteExtra: Record<WarehouseId, Record<WindowId, { current: SiteExtra; prev
     month: { current: site(38, 2480), previous: site(31, 2100) },
     half: { current: site(38, 2480), previous: site(16, 1400) },
   },
-  apex: {
-    week: { current: site(6, 420), previous: site(4, 390) },
-    month: { current: site(18, 1560), previous: site(14, 1320) },
-    half: { current: site(18, 1560), previous: site(8, 880) },
-  },
-  northline: {
-    week: { current: site(2, 180), previous: site(3, 210) },
-    month: { current: site(7, 690), previous: site(9, 740) },
-    half: { current: site(7, 690), previous: site(4, 410) },
-  },
 };
 
 const socialExtra: Record<WarehouseId, Record<WindowId, { current: SocialExtra; previous: SocialExtra }>> = {
@@ -140,22 +92,10 @@ const socialExtra: Record<WarehouseId, Record<WindowId, { current: SocialExtra; 
     month: { current: social(140, 310), previous: social(160, 340) },
     half: { current: social(140, 310), previous: social(90, 180) },
   },
-  apex: {
-    week: { current: social(14, 30), previous: social(11, 26) },
-    month: { current: social(52, 110), previous: social(44, 96) },
-    half: { current: social(52, 110), previous: social(28, 60) },
-  },
-  northline: {
-    week: { current: social(6, 12), previous: social(8, 16) },
-    month: { current: social(22, 48), previous: social(26, 55) },
-    half: { current: social(22, 48), previous: social(14, 30) },
-  },
 };
 
 const crawlMissing: Record<WarehouseId, { current: number; previous: number }> = {
   pq: { current: 12, previous: 15 },
-  apex: { current: 4, previous: 6 },
-  northline: { current: 9, previous: 9 },
 };
 
 const pqMonthCost = {
@@ -181,7 +121,7 @@ export function detailRows(client: ClientId, window: WindowId, section: SectionI
   const costs = [now.google, now.linkedin, now.microsoft];
   const prevCosts = [then.google, then.linkedin, then.microsoft];
   const holdPaid = client === "pq";
-  const holdPipe = client === "northline";
+  const holdPipe = false;
 
   if (section === "paid") {
     return [
@@ -258,7 +198,7 @@ export type BookRow = {
 };
 
 export function bookRows(window: WindowId, section: SectionId): { columns: string[]; rows: BookRow[] } {
-  const ids: ClientId[] = ["pq", "apex", "northline"];
+  const ids = Object.keys(clients) as ClientId[];
   if (section === "paid") {
     return {
       columns: ["Client", "Cost", "Conversions", "Change"],
@@ -312,7 +252,7 @@ export function bookRows(window: WindowId, section: SectionId): { columns: strin
       return {
         id,
         values: [String(now.openDeals), money(now.openDealValue), String(now.newContacts)],
-        hold: id === "northline" ? "HubSpot missed Nov 17" : undefined,
+        hold: undefined,
       };
     }),
   };
@@ -398,13 +338,13 @@ export type BarPoint = {
   money: boolean;
 };
 
-const bookIds: ClientId[] = ["pq", "apex", "northline"];
+const bookIds = Object.keys(clients) as ClientId[];
 
 export function clientBars(window: WindowId, section: SectionId): BarPoint[] {
   return bookIds.map((id) => {
     const now = slice(id, window, "current");
     const then = slice(id, window, "previous");
-    const label = `${clients[id].name}${clients[id].standIn ? " · stand-in" : ""}`;
+    const label = clients[id].name;
     if (section === "paid") {
       return bar(label, now.cost, then.cost, true, id === "pq" ? "Microsoft Advertising, 7 days" : undefined, id === "pq");
     }
@@ -424,7 +364,7 @@ export function clientBars(window: WindowId, section: SectionId): BarPoint[] {
     if (section === "social") {
       return bar(label, now.impressionCount, then.impressionCount, false, `${num(now.followers)} followers`);
     }
-    return bar(label, now.openDealValue, then.openDealValue, true, id === "northline" ? "HubSpot missed Nov 17" : `${now.openDeals} open deals`, id === "northline");
+    return bar(label, now.openDealValue, then.openDealValue, true, `${now.openDeals} open deals`, false);
   });
 }
 
@@ -432,7 +372,7 @@ export function sourceBars(client: ClientId, window: WindowId, section: SectionI
   const now = slice(client, window, "current");
   const then = slice(client, window, "previous");
   const holdPaid = client === "pq";
-  const holdPipe = client === "northline";
+  const holdPipe = false;
   if (section === "paid") {
     return [
       bar("Google Ads · Cost Micros", now.google, then.google, true),

@@ -23,7 +23,7 @@ import {
 import { divide, formatCents, formatPercent } from "@/lib/history";
 import { fileBounds } from "@/lib/file-bounds";
 import { barStagger, duration, easeInOut, easeOut, stagger } from "@/lib/motion";
-import { clients, type ClientId } from "@/lib/sample";
+import { type ClientId } from "@/lib/sample";
 import { barSlot, compactCurrency, niceTicks } from "./ui/chart-axis";
 import { Card } from "./ui/card";
 import { DeltaPill } from "./ui/delta-pill";
@@ -60,10 +60,10 @@ type CampaignRow = {
 };
 
 export function PaidDemand() {
-  const { client, clientId, scope, allowed } = useAudience();
+  const { clientId, scope, allowed } = useAudience();
   const period = useDashboardPeriod();
   const viewingAll = scope === "all";
-  const listed = viewingAll ? allowed.filter((id) => !clients[id].standIn) : [clientId];
+  const listed = viewingAll ? allowed : [clientId];
   const dataIds = (listed.length ? listed : [clientId]) as ClientId[];
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "cost", dir: "desc" });
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -112,10 +112,6 @@ export function PaidDemand() {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [picked]);
-
-  if (!viewingAll && client.standIn) {
-    return <p className="lede">{client.name} is a stand-in. This tab has no warehouse rows for that client, so there are no figures here.</p>;
-  }
 
   const now = report.current;
   const clicks = now.clicks;

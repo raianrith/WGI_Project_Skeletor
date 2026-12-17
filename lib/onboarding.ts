@@ -72,7 +72,6 @@ export type StoredClient = {
   people: ClientPerson[];
   platforms: string[];
   others: PlatformOther[];
-  standIn: boolean;
   known: boolean;
   recorded: boolean;
 };

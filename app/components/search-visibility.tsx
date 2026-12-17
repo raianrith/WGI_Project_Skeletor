@@ -47,8 +47,8 @@ export function SearchVisibility() {
   const view = useMemo(() => searchView(current, previous), [current, previous]);
   const reach = useMemo(() => reachSeries(grain, current), [grain, current]);
 
-  if (clientId !== "pq" || client.standIn) {
-    return <p className="lede">{client.name} is a stand-in. Search visibility has no warehouse rows for that client.</p>;
+  if (clientId !== "pq") {
+    return <p className="lede">Search visibility has no warehouse rows for {client.name} yet.</p>;
   }
 
   const { now, then, search, visits, bing, deals } = view;

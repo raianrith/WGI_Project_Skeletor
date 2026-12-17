@@ -6,7 +6,7 @@ import { ClientMark } from "@/app/components/client-mark";
 import { PlatformPicker } from "@/app/components/platform-picker";
 import { clientSourceCoverage } from "@/lib/client-deals";
 import type { StoredClient } from "@/lib/onboarding";
-import type { ClientId } from "@/lib/sample";
+import { isClientId, type ClientId } from "@/lib/sample";
 import { deleteClientInfo, saveClientInfo, type ClientInfoState } from "./actions";
 
 const empty: ClientInfoState = { error: "" };
@@ -18,7 +18,7 @@ function blankPerson(): Person {
 }
 
 function knownId(id: string): id is ClientId {
-  return id === "pq" || id === "apex" || id === "northline";
+  return isClientId(id);
 }
 
 function initials(name: string) {
@@ -228,7 +228,7 @@ function ClientEditor({
       </div>
       <input type="hidden" name="id" value={record?.id ?? "new"} />
       {record?.known ? (
-        <p className="lede">{record.name}{record.standIn ? " is a stand-in." : " keeps this name on the dashboard."}</p>
+        <p className="lede">{record.name} keeps this name on the dashboard.</p>
       ) : (
         <label className="setup-field">
           Client name

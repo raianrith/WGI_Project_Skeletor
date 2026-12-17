@@ -1,8 +1,14 @@
-export type ClientId = "pq" | "apex" | "northline" | "viking";
-export type WarehouseId = Exclude<ClientId, "viking">;
+export type ClientId = "pq";
+export type WarehouseId = ClientId;
 
 export function warehouseId(id: ClientId): WarehouseId {
-  return id === "viking" ? "northline" : id;
+  return id;
+}
+
+export const clientIds: ClientId[] = ["pq"];
+
+export function isClientId(value: unknown): value is ClientId {
+  return typeof value === "string" && (clientIds as string[]).includes(value);
 }
 export type Audience = "client" | "strategist";
 
@@ -43,40 +49,21 @@ const pqMicrosoft = [0, 0, 0, 0, 0, 0, 0, 256];
 
 export const clients: Record<
   ClientId,
-  { id: ClientId; name: string; standIn: boolean; place: string }
+  { id: ClientId; name: string; place: string }
 > = {
   pq: {
     id: "pq",
     name: "Precision Quincy",
-    standIn: false,
     place: "South Beloit, Illinois",
-  },
-  apex: {
-    id: "apex",
-    name: "Apex Heat Systems",
-    standIn: true,
-    place: "Stand-in account",
-  },
-  northline: {
-    id: "northline",
-    name: "Northline Composites",
-    standIn: true,
-    place: "Stand-in account",
-  },
-  viking: {
-    id: "viking",
-    name: "Viking Masek",
-    standIn: true,
-    place: "Stand-in account",
   },
 };
 
 const decisions: Record<WarehouseId, Record<string, Decision>> = {
   pq: {
     "/home": {
-      heading: "Two Sources Are Held",
-      figure: "2",
-      detail: "Microsoft Advertising is 7 days late. Northline’s HubSpot pull missed Nov 17. Northline is a stand-in.",
+      heading: "One Source Is Held",
+      figure: "1",
+      detail: "Microsoft Advertising is 7 days late.",
       action: "Open sources",
       href: "/sources",
     },
@@ -130,122 +117,6 @@ const decisions: Record<WarehouseId, Record<string, Decision>> = {
       href: "/paid",
     },
   },
-  apex: {
-    "/home": {
-      heading: "Nothing Is Held",
-      figure: "Clear",
-      detail: "Apex Heat Systems is a stand-in. Every sample source in the book line is current.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/": {
-      heading: "Brief The Week",
-      figure: "On time",
-      detail: "Nothing is held. Apex Heat Systems is a stand-in, not a Weidert account.",
-      action: "Review sources",
-      href: "/sources",
-    },
-    "/paid": {
-      heading: "Brief Paid Media",
-      figure: "$18,400",
-      detail: "Sample spend across the stand-in. No source is late.",
-      action: "Review sources",
-      href: "/sources",
-    },
-    "/website": {
-      heading: "Brief The Oven Line Page",
-      figure: "/ovens",
-      detail: "Sample sessions are current through Nov 30.",
-      action: "Open paid media",
-      href: "/paid",
-    },
-    "/pipeline": {
-      heading: "Pipeline Is Current",
-      figure: "Nov 30",
-      detail: "HubSpot in this stand-in arrived with the rest of the week.",
-      action: "Open programs",
-      href: "/programs",
-    },
-    "/social": {
-      heading: "The Page Posted This Week",
-      figure: "Nov 28",
-      detail: "Sample only. Do not treat it as a live account.",
-      action: "Open programs",
-      href: "/programs",
-    },
-    "/programs": {
-      heading: "Program Is On The Goal",
-      figure: "11 quotes",
-      detail: "The stand-in sample shows 11 quote requests against a goal of 10.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/sources": {
-      heading: "Every Source Arrived",
-      figure: "Nov 30",
-      detail: "Google Analytics 4 is the oldest file in this stand-in, and it is inside the week.",
-      action: "Open paid media",
-      href: "/paid",
-    },
-  },
-  northline: {
-    "/home": {
-      heading: "HubSpot Missed The Pull",
-      figure: "Nov 17",
-      detail: "Northline Composites is a stand-in. Leave its pipeline out of the book until the next load.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/": {
-      heading: "HubSpot Missed The Pull",
-      figure: "Nov 17",
-      detail: "Do not brief pipeline. Northline Composites is a stand-in, not a Weidert account.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/paid": {
-      heading: "Paid Media Can Be Briefed",
-      figure: "$9,250",
-      detail: "The missed file is HubSpot, not the ad accounts.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/website": {
-      heading: "Site Traffic Is Current",
-      figure: "Nov 30",
-      detail: "Do not pair it with pipeline until HubSpot is replaced.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/pipeline": {
-      heading: "Do Not Brief These Deals",
-      figure: "Nov 17",
-      detail: "The last HubSpot row in this stand-in is Nov 17.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/social": {
-      heading: "Social Can Wait",
-      figure: "Hold",
-      detail: "Fix the missed HubSpot pull before adding a social story.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/programs": {
-      heading: "Program Story Is Incomplete",
-      figure: "4 quotes",
-      detail: "Quote requests are in the sample. Pipeline dates are not fresh enough to join them.",
-      action: "Open sources",
-      href: "/sources",
-    },
-    "/sources": {
-      heading: "HubSpot Missed The Weekly Pull",
-      figure: "Nov 17",
-      detail: "Leave pipeline out of the client story until the next load.",
-      action: "Back To Project Management",
-      href: "/projects",
-    },
-  },
 };
 
 export function decisionFor(client: ClientId, path: string): Decision {
@@ -292,25 +163,11 @@ export function monthSeries(client: ClientId) {
   ];
 }
 
-export function weekSpend(client: ClientId) {
-  if (client === "pq") {
-    return [
-      { channel: "Google Ads", spend: 9200, arrived: "Dec 1, 06:10" },
-      { channel: "LinkedIn Ads", spend: 2300, arrived: "Dec 1, 06:22" },
-      { channel: "Microsoft Advertising", spend: 640, arrived: "Hold · CSV from Nov 24", hold: true },
-    ];
-  }
-  if (client === "apex") {
-    return [
-      { channel: "Google Ads", spend: 12000, arrived: "Nov 30" },
-      { channel: "LinkedIn Ads", spend: 4600, arrived: "Nov 30" },
-      { channel: "Microsoft Advertising", spend: 1800, arrived: "Nov 30" },
-    ];
-  }
+export function weekSpend(_client: ClientId) {
   return [
-    { channel: "Google Ads", spend: 6100, arrived: "Nov 30" },
-    { channel: "LinkedIn Ads", spend: 2100, arrived: "Nov 30" },
-    { channel: "Microsoft Advertising", spend: 1050, arrived: "Nov 30" },
+    { channel: "Google Ads", spend: 9200, arrived: "Dec 1, 06:10" },
+    { channel: "LinkedIn Ads", spend: 2300, arrived: "Dec 1, 06:22" },
+    { channel: "Microsoft Advertising", spend: 640, arrived: "Hold · CSV from Nov 24", hold: true },
   ];
 }
 
@@ -333,41 +190,11 @@ export const pqCampaigns: Campaign[] = [
   { platform: "microsoft", name: "search | sales", spend: 0, clicks: 0, impressions: 0, ctr: "—", cpc: 0, quotes: 0, costPerQuote: 0, contacts: 2 },
 ];
 
-export function campaignsFor(client: ClientId): Campaign[] {
-  if (client === "pq") return pqCampaigns;
-  if (client === "apex") {
-    return [
-      { platform: "google", name: "Search · Sample ovens", spend: 12000, clicks: 480, ctr: "3.0%", cpc: 25, quotes: 7, costPerQuote: 1714 },
-      { platform: "linkedin", name: "Sponsored · Sample engineers", spend: 4600, clicks: 90, ctr: "0.5%", cpc: 51, quotes: 3, costPerQuote: 1533 },
-      { platform: "microsoft", name: "Search · Sample heat", spend: 1800, clicks: 140, ctr: "2.0%", cpc: 13, quotes: 1, costPerQuote: 1800 },
-    ];
-  }
-  return [
-    { platform: "google", name: "Search · Sample composites", spend: 6100, clicks: 260, ctr: "2.6%", cpc: 23, quotes: 2, costPerQuote: 3050 },
-    { platform: "linkedin", name: "Sponsored · Sample buyers", spend: 2100, clicks: 48, ctr: "0.4%", cpc: 44, quotes: 1, costPerQuote: 2100 },
-    { platform: "microsoft", name: "Search · Sample brand", spend: 1050, clicks: 90, ctr: "1.8%", cpc: 12, quotes: 1, costPerQuote: 1050 },
-  ];
+export function campaignsFor(_client: ClientId): Campaign[] {
+  return pqCampaigns;
 }
 
-export function sourcesFor(client: ClientId): SourceRow[] {
-  if (client === "apex") {
-    return [
-      { source: "Google Ads", loaded: "Nov 30, 06:12", window: "Weekly", state: "Current", note: "Stand-in file." },
-      { source: "LinkedIn Ads", loaded: "Nov 30, 06:18", window: "Weekly", state: "Current", note: "Stand-in file." },
-      { source: "Microsoft Advertising", loaded: "Nov 30, 06:20", window: "Weekly", state: "Current", note: "Stand-in file." },
-      { source: "Google Analytics 4", loaded: "Nov 30, 06:40", window: "Weekly", state: "Current", note: "Oldest file in this stand-in, still inside the week." },
-      { source: "HubSpot", loaded: "Nov 30, 05:50", window: "Weekly", state: "Current", note: "Stand-in file." },
-    ];
-  }
-  if (client === "northline") {
-    return [
-      { source: "Google Ads", loaded: "Nov 30, 06:10", window: "Weekly", state: "Current", note: "Stand-in file. Safe to brief." },
-      { source: "LinkedIn Ads", loaded: "Nov 30, 06:22", window: "Weekly", state: "Current", note: "Stand-in file." },
-      { source: "Google Analytics 4", loaded: "Nov 30, 06:40", window: "Weekly", state: "Current", note: "Stand-in file." },
-      { source: "HubSpot", loaded: "Nov 17, 04:12", window: "Weekly", state: "Missed", hold: true, note: "Weekly pull did not arrive. Leave pipeline out." },
-      { source: "LinkedIn Pages (organic)", loaded: "Nov 30", window: "Weekly", state: "Current", note: "Stand-in file." },
-    ];
-  }
+export function sourcesFor(_client: ClientId): SourceRow[] {
   return [
     { source: "Google Ads", loaded: "Nov 2–30", window: "Daily", state: "Current", note: "November has no rows on Nov 1." },
     { source: "LinkedIn Ads", loaded: "Account only", window: "None", state: "No analytics rows", hold: true, note: "The Precision Quincy account is active. The analytics table is empty." },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { useAudience } from "@/lib/audience";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
 import { formatShare, percentChange } from "@/lib/search-visibility";
@@ -9,21 +9,16 @@ import {
   channelName,
   channelOrder,
   contactsTo,
-  crawledOn,
   dealsTo,
-  crawlRows,
-  googleTo,
-  spamFrom,
-  webFrom,
-  webSeries,
-  webTo,
-  webView,
+  websiteModel,
   type ChannelStat,
   type Fix,
   type GroupStat,
   type PageStat,
   type SourceStat,
   type WebPoint,
+  type WebsiteData,
+  type WebsiteModel,
   type WebView,
 } from "@/lib/website";
 import { bucketName, compact, countedLine, Metric, niceStep, number, PageSection } from "./search-parts";
@@ -60,16 +55,34 @@ const share = (part: number, whole: number) => (whole ? formatShare(part / whole
 const dollars = (value: number) => `$${Math.round(value).toLocaleString("en-US")}`;
 const fileName = (path: string) => decodeURIComponent(path.split("/").at(-1) ?? path);
 
-export function WebsiteView() {
+const WebsiteContext = createContext<WebsiteModel | null>(null);
+
+function useWebsite() {
+  const model = useContext(WebsiteContext);
+  if (!model) throw new Error("useWebsite must be used inside WebsiteView");
+  return model;
+}
+
+export function WebsiteView({ data }: { data: WebsiteData }) {
+  const model = useMemo(() => websiteModel(data), [data]);
+  return (
+    <WebsiteContext.Provider value={model}>
+      <WebsitePage />
+    </WebsiteContext.Provider>
+  );
+}
+
+function WebsitePage() {
   const { client } = useAudience();
   const { grain, current, previous } = useDashboardPeriod();
-  const view = useMemo(() => webView(current, previous), [current, previous]);
-  const series = useMemo(() => webSeries(grain, current), [grain, current]);
+  const { webView, webSeries, webFrom, webTo, googleTo, crawledOn } = useWebsite();
+  const view = useMemo(() => webView(current, previous), [webView, current, previous]);
+  const series = useMemo(() => webSeries(grain, current), [webSeries, grain, current]);
   const late = !view.span && current.from > webTo;
   const counted = late ? `GA4 runs through ${longDate(webTo)}` : countedLine(view.span, "GA4", webFrom);
   const hubspotCounted = !view.hubspot.span && current.from > contactsTo ? `HubSpot contacts run through ${longDate(contactsTo)}` : countedLine(view.hubspot.span, "GA4", webFrom);
   const dealCounted = !view.pipeline.span && current.from > dealsTo ? `HubSpot deals run through ${longDate(dealsTo)}` : countedLine(view.pipeline.span, "GA4", webFrom);
-  const crawled = `Crawled ${longDate(crawledOn)}.`;
+  const crawled = crawledOn ? `Crawled ${longDate(crawledOn)}.` : "No crawl yet.";
   const { crawl, traffic, actions, hubspot, pipeline } = view;
   const engaged = (id: ChannelStat["id"]) => traffic.channels.find((row) => row.id === id)!;
   const channelChange = (id: ChannelStat["id"]) => {
@@ -268,6 +281,7 @@ export function WebsiteView() {
 }
 
 function FixTable({ rows }: { rows: Fix[] }) {
+  const { site, crawledOn, crawlRows } = useWebsite();
   return (
     <figure className="chart">
       <figcaption>What To Fix On The Site</figcaption>
@@ -294,7 +308,7 @@ function FixTable({ rows }: { rows: Fix[] }) {
         </table>
       </div>
       <p className="chart-note">
-        From the Screaming Frog crawl of precisionquincy.com on {longDate(crawledOn)}. The free crawler stops at 500 addresses, so it reached {number(crawlRows)} files, including every main page. Images count files, not pages.
+        From the Screaming Frog crawl of {site}{crawledOn ? ` on ${longDate(crawledOn)}` : ""}. The free crawler stops at 500 addresses, so it reached {number(crawlRows)} files, including every main page. Images count files, not pages.
       </p>
     </figure>
   );
@@ -302,6 +316,7 @@ function FixTable({ rows }: { rows: Fix[] }) {
 
 function VisitTrend({ grain, points, custom, trimmed }: { grain: Exclude<Grain, "custom">; points: WebPoint[]; custom: boolean; trimmed: boolean }) {
   const [hover, setHover] = useState<string | null>(null);
+  const { webFrom, webTo } = useWebsite();
   const peak = Math.max(0, ...points.map((point) => point.total));
   const step = niceStep(peak / 4);
   const scale = step * 4;
@@ -386,12 +401,13 @@ function VisitTrend({ grain, points, custom, trimmed }: { grain: Exclude<Grain, 
 }
 
 function ChannelTable({ rows, total, spam }: { rows: ChannelStat[]; total: number; spam: number }) {
+  const { spamHost, spamFrom } = useWebsite();
   return (
     <figure className="chart">
       <figcaption>Where Engaged Visits Come From</figcaption>
       {spam ? (
         <p className="search-takeaway">
-          GA4 also logged {number(spam)} spam page views in this period, sent under another company’s web address (infratrol.com), mostly from Singapore and China, starting {longDate(spamFrom)}. They land as direct visits that leave instantly, so this page counts engaged visits only.
+          GA4 also logged {number(spam)} spam page views in this period, sent under another company’s web address ({spamHost}), mostly from Singapore and China{spamFrom ? `, starting ${longDate(spamFrom)}` : ""}. They land as direct visits that leave instantly, so this page counts engaged visits only.
         </p>
       ) : null}
       <div className="table-scroll">
@@ -423,9 +439,8 @@ function ChannelTable({ rows, total, spam }: { rows: ChannelStat[]; total: numbe
   );
 }
 
-const all = webView({ from: webFrom, to: webTo }, { from: webFrom, to: webFrom });
-
 function TrackingTable({ view }: { view: WebView }) {
+  const { all, webFrom, spamHost, spamFrom } = useWebsite();
   const checks = [
     {
       name: "Form submissions",
@@ -439,11 +454,13 @@ function TrackingTable({ view }: { view: WebView }) {
       seen: `Google Ads has its own quote conversion, but GA4 only records a general form submission, so GA4 can’t tell a quote request from a guide download. HubSpot shows ${number(all.hubspot.now.quotes)} quote requests.`,
       ok: false,
     },
-    {
-      name: "Spam hits",
-      seen: `Hits sent under infratrol.com have reached PQ’s GA4 property since ${longDate(spamFrom)}${view.traffic.now.spam ? `, ${number(view.traffic.now.spam)} of them in this period` : ""}. They need to be blocked or filtered out of reports.`,
-      ok: false,
-    },
+    ...(spamHost
+      ? [{
+          name: "Spam hits",
+          seen: `Hits sent under ${spamHost} have reached the GA4 property${spamFrom ? ` since ${longDate(spamFrom)}` : ""}${view.traffic.now.spam ? `, ${number(view.traffic.now.spam)} of them in this period` : ""}. They need to be blocked or filtered out of reports.`,
+          ok: false,
+        }]
+      : []),
   ];
   return (
     <figure className="chart">

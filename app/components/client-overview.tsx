@@ -69,15 +69,6 @@ export function ClientOverview() {
     sessionStorage.setItem(draftKey(clientId), JSON.stringify(next));
   }
 
-  if (client.standIn) {
-    return (
-      <div className="wire">
-        <ClientLogo id={clientId} name={client.name} />
-        <p className="lede">{client.name} is a stand-in. This overview has no warehouse rows for that client.</p>
-      </div>
-    );
-  }
-
   const contacts = organicNewContacts.month.current;
   const sessions = weekSum("sessions", 11);
   const questions = [
@@ -268,14 +259,6 @@ export function PortalPreview() {
     if (scope !== "all") setDraft(readDraft(client.id));
   }, [client.id, scope]);
   if (scope === "all") return <p className="lede">Choose a client to preview the portal.</p>;
-  if (client.standIn) {
-    return (
-      <div className="wire">
-        <ClientLogo id={client.id} name={client.name} />
-        <p className="lede">{client.name} is a stand-in. The portal has nothing to show for that client.</p>
-      </div>
-    );
-  }
   const published = draft.status === "published";
 
   return (

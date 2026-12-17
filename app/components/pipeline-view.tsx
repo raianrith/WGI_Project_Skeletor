@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useAudience } from "@/lib/audience";
 import { clients } from "@/lib/sample";
-import { ClientSplit, standInSentence } from "./client-split";
+import { ClientSplit } from "./client-split";
 import { SourceLogo } from "./source-logo";
 import { Select } from "./ui/select";
 import { monthName } from "@/lib/paid";
@@ -461,15 +461,14 @@ export function PipelineBoard() {
       {viewingAll ? (
         <ClientSplit
           title="By Client"
-          note={`Deals created in ${scope}. The cards above are this total. ${standInSentence(allowed)} The deal file is Precision Quincy.`}
+          note={`Deals created in ${scope}. The cards above are this total. The deal file is Precision Quincy.`}
           heads={["Deals Created", "Amount", "Still Open", "Open Amount"]}
           rows={allowed.map((id) => {
             const record = clients[id];
-            if (record.standIn || id !== "pq") return { id, name: record.name, standIn: record.standIn, values: ["—", "—", "—", "—"] };
+            if (id !== "pq") return { id, name: record.name, values: ["—", "—", "—", "—"] };
             return {
               id,
               name: record.name,
-              standIn: false,
               values: [pipelineCount(created.count), pipelineMoney(created.amount), pipelineCount(created.open), pipelineMoney(created.openAmount)],
             };
           })}
@@ -488,15 +487,14 @@ export function PipelineBoard() {
       {viewingAll ? (
         <ClientSplit
           title="Closed By Client"
-          note={`Deals closed in ${scope}. The cards above are this total. ${standInSentence(allowed)}`}
+          note={`Deals closed in ${scope}. The cards above are this total.`}
           heads={["Closed Won", "Won Amount", "Closed Lost", "Lost Amount"]}
           rows={allowed.map((id) => {
             const record = clients[id];
-            if (record.standIn || id !== "pq") return { id, name: record.name, standIn: record.standIn, values: ["—", "—", "—", "—"] };
+            if (id !== "pq") return { id, name: record.name, values: ["—", "—", "—", "—"] };
             return {
               id,
               name: record.name,
-              standIn: false,
               values: [pipelineCount(closed.won), pipelineMoney(closed.wonAmount), pipelineCount(closed.lost), pipelineMoney(closed.lostAmount)],
             };
           })}

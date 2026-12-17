@@ -67,7 +67,7 @@ export function ExecutiveOverview() {
   const budgetOpener = useRef<HTMLButtonElement>(null);
   const [stageChoice, setStageChoice] = useState<Record<FunnelRow, string>>(blankStages);
   const [lifecycleDays, setLifecycleDays] = useState<LifecycleDay[]>([]);
-  const warehouse = clientId === "pq" && !client.standIn;
+  const warehouse = clientId === "pq";
   const { current, previous } = useDashboardPeriod();
 
   useEffect(() => {

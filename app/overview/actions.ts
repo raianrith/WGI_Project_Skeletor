@@ -3,11 +3,11 @@
 import { addBudgetLine as storeLine, hideBudgetCategory as hideCategory, readBudgetState, removeBudgetLine as dropLine, setBudgetPlacement, updateBudgetLine, type BudgetLine, type BudgetState } from "@/lib/budgets";
 import { readLifecycleDays, type LifecycleDay } from "@/lib/lifecycle";
 import { currentSession } from "@/lib/current-session";
-import type { ClientId } from "@/lib/sample";
+import { clientIds, type ClientId } from "@/lib/sample";
 
 export type { BudgetLine, BudgetState, LifecycleDay };
 
-const known = new Set<string>(["pq", "apex", "northline"]);
+const known = new Set<string>(clientIds);
 
 function isClient(value: string): value is ClientId {
   return known.has(value);

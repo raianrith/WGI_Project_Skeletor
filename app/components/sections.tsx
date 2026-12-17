@@ -33,7 +33,7 @@ import {
   clients,
   type ClientId,
 } from "@/lib/sample";
-import { ClientSplit, standInSentence } from "./client-split";
+import { ClientSplit } from "./client-split";
 import { PaidDemand } from "./paid-demand";
 import { PaidSearch } from "./paid-search";
 import { ExecutiveOverview } from "./executive-overview";
@@ -179,17 +179,13 @@ function HoursCompare({ title, projects, completed }: { title: string; projects:
 }
 
 export function ProjectManagement() {
-  const { client, scope, allowed } = useAudience();
+  const { scope, allowed } = useAudience();
   const viewingAll = scope === "all";
   const open = openProjects();
   const delivered = deliveredProjects();
   const hours = open.reduce((sum, project) => sum + project.workedMinutes, 0);
   const fixed = open.reduce((sum, project) => sum + project.budgetCents, 0);
   const pending = open.reduce((sum, project) => sum + project.pendingCents, 0);
-
-  if (!viewingAll && client.standIn) {
-    return <p className="lede">{client.name} is a stand-in. This tab has no warehouse rows for that client, so there are no projects here.</p>;
-  }
 
   const detail = viewingAll ? " · Precision Quincy" : "";
 
@@ -198,7 +194,7 @@ export function ProjectManagement() {
       <div className="score">
         <StoryKpis
           items={[
-            { name: "Open Projects", value: String(open.length), icon: "Projects", about: viewingAll ? "Projects named for Precision Quincy that are not archived in Productive. Stand-in clients have no project file, so they are not in this total." : "Projects named for Precision Quincy that are not archived in Productive." },
+            { name: "Open Projects", value: String(open.length), icon: "Projects", about: "Projects named for Precision Quincy that are not archived in Productive." },
             { name: "Hours Logged", value: productiveHours(hours), icon: "Hours", about: "Time entered on the open projects. Productive stores time in minutes." },
             { name: "Fixed Budget", value: productiveMoney(fixed), icon: "Cost", about: "The working budget on open projects that have a cap. Time and materials has no cap, so it is not in this number." },
             { name: "Still To Invoice", value: productiveMoney(pending), icon: "Invoice", about: "The part of the open budgets that Productive has not marked invoiced." },
@@ -208,17 +204,16 @@ export function ProjectManagement() {
       {viewingAll ? (
         <ClientSplit
           title="By Client"
-          note={`The cards above are this total. Productive snapshot from ${productivePulled}. ${standInSentence(allowed)}`}
+          note={`The cards above are this total. Productive snapshot from ${productivePulled}.`}
           heads={["Open Projects", "Hours Logged", "Fixed Budget", "Still To Invoice"]}
           rows={allowed.map((id) => {
             const record = clients[id];
-            if (record.standIn || id !== "pq") {
-              return { id, name: record.name, standIn: record.standIn, values: ["—", "—", "—", "—"] };
+            if (id !== "pq") {
+              return { id, name: record.name, values: ["—", "—", "—", "—"] };
             }
             return {
               id,
               name: record.name,
-              standIn: false,
               values: [String(open.length), productiveHours(hours), productiveMoney(fixed), productiveMoney(pending)],
             };
           })}
@@ -233,7 +228,6 @@ export function ProjectManagement() {
 function AllClients({ allowed, onOpen }: { allowed: ClientId[]; onOpen: (id: ClientId) => void }) {
   const rows = allowed.map((id) => {
     const record = clients[id];
-    if (record.standIn) return { id, name: record.name, standIn: true, projects: null, cost: null, deals: null, open: null };
     const years = paidYears(id);
     const year = years[years.length - 1];
     const months = year ? paidMonths(id, year, "all") : [];
@@ -243,15 +237,13 @@ function AllClients({ allowed, onOpen }: { allowed: ClientId[]; onOpen: (id: Cli
     return {
       id,
       name: record.name,
-      standIn: false,
       projects: openProjects().length,
       cost: paid ? paid.current.cost : null,
       deals: created.count,
       open: created.open,
     };
   });
-  const real = rows.filter((row) => !row.standIn).map((row) => row.name);
-  const standIns = rows.filter((row) => row.standIn).map((row) => row.name);
+  const real = rows.map((row) => row.name);
   const show = (value: number | null) => (value === null ? "—" : count(value));
 
   return (
@@ -261,7 +253,6 @@ function AllClients({ allowed, onOpen }: { allowed: ClientId[]; onOpen: (id: Cli
       </div>
       <p className="lede">
         {real.length ? `${real.join(" and ")} ${real.length === 1 ? "has" : "have"} warehouse rows.` : "None of these clients have warehouse rows."}
-        {standIns.length ? ` ${standIns.join(" and ")} ${standIns.length === 1 ? "is a stand-in" : "are stand-ins"}, so those cells are empty.` : ""}
       </p>
       <figure className="chart pipeline-table">
         <figcaption>Clients</figcaption>
@@ -283,7 +274,7 @@ function AllClients({ allowed, onOpen }: { allowed: ClientId[]; onOpen: (id: Cli
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td>{row.name}{row.standIn ? " · Stand-in" : ""}</td>
+                  <td>{row.name}</td>
                   <td className="num">{show(row.projects)}</td>
                   <td className="num">{row.cost === null ? "—" : paidMoney(row.cost)}</td>
                   <td className="num">{show(row.deals)}</td>
@@ -377,8 +368,8 @@ function MetricGlyph({ name }: { name: string }) {
 }
 
 export function Paid() {
-  const { client, clientId, scope } = useAudience();
-  if (scope !== "all" && clientId === "pq" && !client.standIn) return <PaidSearch />;
+  const { clientId, scope } = useAudience();
+  if (scope !== "all" && clientId === "pq") return <PaidSearch />;
   return <PaidDemand />;
 }
 
@@ -982,7 +973,7 @@ const organicCompareLabel: Record<OrganicCompare, string> = {
 };
 
 export function Website() {
-  const { clientId, client, scope, allowed } = useAudience();
+  const { clientId, scope, allowed } = useAudience();
   const viewingAll = scope === "all";
   const [year, setYear] = useState<"all" | number>(2026);
   const [month, setMonth] = useState<"all" | number>("all");
@@ -1019,10 +1010,6 @@ export function Website() {
   const propertySessionThen = 24978;
   const propertySessionMove = move(propertySessionNow, propertySessionThen);
 
-  if (!viewingAll && client.standIn) {
-    return <p className="lede">{client.name} is a stand-in. This tab has no warehouse rows for that client, so there are no figures here.</p>;
-  }
-
   return (
     <>
       <div className="paid-filters" role="group" aria-label="Website Filters">
@@ -1055,7 +1042,6 @@ export function Website() {
           </div>
         ) : null}
       </div>
-      {client.standIn ? <StandIn /> : null}
       <h2>Summary</h2>
       <div className="score">
         <StoryKpis
@@ -1063,7 +1049,7 @@ export function Website() {
           items={[
             clientId === "pq"
               ? { name: "Organic New Contacts", value: count(contactNow), move: contacts?.text, down: contacts?.down, icon: "New contacts", source: "HubSpot", about: "HubSpot contacts created in this window whose original traffic source is Organic Search. Paid, direct, offline, and referral contacts are not included. HubSpot has the source and does not have the keyword." }
-              : { name: "All New Contacts", value: count(contactNow), move: contacts?.text, down: contacts?.down, source: "HubSpot", about: "Every HubSpot contact first touched in this window. This stand-in has no original-source split." },
+              : { name: "All New Contacts", value: count(contactNow), move: contacts?.text, down: contacts?.down, source: "HubSpot", about: "Every HubSpot contact first touched in this window. Original source is set up for Precision Quincy first." },
             { name: "Deals Created", value: count(dealsCreatedNow), move: dealsMove?.text, down: dealsMove?.down, icon: "Open deals", source: "HubSpot", about: "HubSpot deals created that month. November is 133 and October is 194. December 1 through 7 created 58 more, and those are on the Pipeline tab. The file has 4 pipelines, so this is not a count of deals still open, and it has no dollar amount." },
             clientId === "pq"
               ? { name: "Organic Sessions", value: count(organicSessionNow), move: organicSessionMove?.text, down: organicSessionMove?.down, icon: "Organic traffic", source: "Google Analytics 4", about: "Google Analytics 4 sessions whose medium is organic. November is the weeks starting Nov 2, 9, 16, 23, and 30. The week of Nov 30 includes December 1 through 6. The week of Dec 7 is December 7 only, and it is on By Week. This is the same series as By Week. Sessions By Source is the calendar month for the whole property, not this card." }
@@ -1081,15 +1067,14 @@ export function Website() {
       {viewingAll ? (
         <ClientSplit
           title="By Client"
-          note={`November 2026, the same window as the summary cards. Search clicks and impressions are precisionquincy.com. Sessions are the whole Google Analytics 4 property. ${standInSentence(allowed)}`}
+          note={`November 2026, the same window as the summary cards. Search clicks and impressions are precisionquincy.com. Sessions are the whole Google Analytics 4 property.`}
           heads={["Organic New Contacts", "Deals Created", "Organic Sessions", "All Sessions", "Search Clicks", "Search Impressions"]}
           rows={allowed.map((id) => {
             const record = clients[id];
-            if (record.standIn || id !== "pq") return { id, name: record.name, standIn: record.standIn, values: ["—", "—", "—", "—", "—", "—"] };
+            if (id !== "pq") return { id, name: record.name, values: ["—", "—", "—", "—", "—", "—"] };
             return {
               id,
               name: record.name,
-              standIn: false,
               values: [count(contactNow), count(dealsCreatedNow), count(organicSessionNow), count(propertySessionNow), count(searchNow.clicks), count(searchNow.impressions)],
             };
           })}
@@ -1121,7 +1106,7 @@ export function Website() {
             title="Sessions By Source"
             unit="sessions"
             source="Google Analytics 4"
-            note="This stand-in has no channel split."
+            note="Channel split is set up for Precision Quincy first."
             rows={[{ label: "Sessions", value: now.sessions, color: "var(--ice)" }]}
           />
         )}
@@ -1169,7 +1154,7 @@ export function Website() {
             <figure className="chart">
               <figcaption>Impressions And Clicks</figcaption>
               <p className="chart-note">
-                {comparable ? `${meta.current} against ${meta.previous}.` : `${meta.current}. ${organicCompareLabel[compare]} is not in the file.`} This stand-in has no named queries.
+                {comparable ? `${meta.current} against ${meta.previous}.` : `${meta.current}. ${organicCompareLabel[compare]} is not in the file.`} Named queries are set up for Precision Quincy first.
               </p>
               <ul className="legend" aria-hidden="true">
                 <li><span className="swatch" style={{ background: "var(--ice)" }} />{meta.current}</li>
@@ -1213,10 +1198,6 @@ export function Website() {
 }
 
 export function Pipeline() {
-  const { client, scope } = useAudience();
-  if (scope !== "all" && client.standIn) {
-    return <p className="lede">{client.name} is a stand-in. This tab has no warehouse rows for that client, so there are no figures here.</p>;
-  }
   return <PipelineBoard />;
 }
 
@@ -1236,9 +1217,8 @@ export function Social() {
       <p className="lede">
         {clientId === "pq"
           ? `The page gained ${count(now.followerGain)} followers. The last post was Nov 20, and it is also the one people saw. Sample figures.`
-          : `${client.name} is a stand-in. This page is not a live account.`}
+          : `${client.name} has no LinkedIn page connected yet.`}
       </p>
-      {client.standIn ? <StandIn /> : null}
       <div className="board">
         <StoryKpis
           items={[
@@ -1283,22 +1263,11 @@ export function Social() {
 }
 
 export function Programs() {
-  const { clientId, client } = useAudience();
+  const { clientId } = useAudience();
   const { window } = usePeriod();
   const now = slice(clientId, window, "current");
   const then = slice(clientId, window, "previous");
   const meta = windowMeta(window, clientId);
-  if (clientId !== "pq") {
-    return (
-      <>
-        <p className="lede">
-          {client.name} is a stand-in.
-          {clientId === "northline" ? " Do not join these quotes to pipeline until HubSpot is replaced." : " The sample goal was 10 quotes."}
-        </p>
-        <StandIn />
-      </>
-    );
-  }
   const parts = [
     { label: "Google Ads", value: 22, hint: `${money(33800)} sample cost`, logo: true },
     { label: "LinkedIn Ads", value: 8, hint: `${money(8900)} sample cost`, logo: true },
@@ -1362,9 +1331,8 @@ export function Sources() {
       <p className="lede">
         {clientId === "pq"
           ? "Microsoft Advertising is 7 days behind. LinkedIn Ads has an account and no analytics. The Nov 18 crawl is older than the weekly sources."
-          : `${client.name} is a stand-in. These dates are invented.`}
+          : `Source dates for ${client.name} appear once its connections sync.`}
       </p>
-      {client.standIn ? <StandIn /> : null}
       <div className="board">
         <StoryKpis
           items={[
@@ -1414,14 +1382,5 @@ function SourceList({
         </li>
       ))}
     </ul>
-  );
-}
-
-function StandIn() {
-  return (
-    <p className="notice">
-      Stand-in account. It exists so the strategist view has more than one client. It is not a real
-      Weidert account.
-    </p>
   );
 }
