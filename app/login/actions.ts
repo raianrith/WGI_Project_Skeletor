@@ -3,8 +3,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { matchClient, wgiAccount } from "@/lib/accounts";
-import { setSession } from "@/lib/current-session";
+import { currentSession, setSession } from "@/lib/current-session";
 import { openWgiSession } from "@/lib/profiles";
+import { noteSignOut } from "@/lib/sign-ins";
 import { credentialsMatch, SESSION_COOKIE } from "@/lib/session";
 
 export type SignInState = { error: string; attempt: number };
@@ -22,7 +23,7 @@ export async function signIn(state: SignInState, formData: FormData): Promise<Si
   if (door === "client") {
     const clientId = await matchClient(email, password, secret);
     if (!clientId) return failed;
-    await setSession("client", clientId);
+    await setSession("client", clientId, { email });
     redirect("/enter");
   }
 
@@ -35,6 +36,7 @@ export async function signIn(state: SignInState, formData: FormData): Promise<Si
 }
 
 export async function signOut() {
+  await noteSignOut((await currentSession())?.email);
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
   redirect("/login");

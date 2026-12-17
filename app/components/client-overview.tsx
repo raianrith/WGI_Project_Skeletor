@@ -195,7 +195,7 @@ export function ClientOverview() {
           {deliveredProjects().map((project) => (
             <div className="wire-alert" key={project.name}><i /><div><strong>{project.name}</strong><span className="verdict improved">Delivered</span></div></div>
           ))}
-          <p className="wire-lede"><Link href="/wire/projects">Open Project Management</Link></p>
+          <p className="wire-lede"><Link href="/projects">Open Project Management</Link></p>
         </section>
       ) : null}
 
@@ -224,7 +224,7 @@ export function ClientOverview() {
           {deliveredProjects().map((project) => (
             <div className="wire-alert" key={project.name}><i /><div><strong>{project.name}</strong><span className="verdict improved">Delivered</span></div></div>
           ))}
-          <p className="wire-lede"><Link href="/wire/projects">Open Project Management</Link></p>
+          <p className="wire-lede"><Link href="/projects">Open Project Management</Link></p>
         </section>
       ) : null}
 

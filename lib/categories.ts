@@ -1,5 +1,5 @@
 import { change, countChange, monthLabels, monthlyCost, slice, type WindowId } from "./history";
-import { clients, money, type ClientId } from "./sample";
+import { clients, money, warehouseId, type ClientId, type WarehouseId } from "./sample";
 
 export type SectionId = "paid" | "search" | "website" | "social" | "pipeline";
 
@@ -53,7 +53,7 @@ type SearchExtra = { traffic: number; keywords: number; improved: number };
 type SiteExtra = { keyEvents: number; hubspotSessions: number };
 type SocialExtra = { likes: number; clicks: number };
 
-const paid: Record<ClientId, Record<WindowId, { current: [Side, Side, Side]; previous: [Side, Side, Side] }>> = {
+const paid: Record<WarehouseId, Record<WindowId, { current: [Side, Side, Side]; previous: [Side, Side, Side] }>> = {
   pq: {
     week: {
       current: [side(85, 1523, 2, "", 0), side(0, 0, 0, "", 0), side(90, 2597, 2, "", 0)],
@@ -98,7 +98,7 @@ const paid: Record<ClientId, Record<WindowId, { current: [Side, Side, Side]; pre
   },
 };
 
-const searchExtra: Record<ClientId, Record<WindowId, { current: SearchExtra; previous: SearchExtra }>> = {
+const searchExtra: Record<WarehouseId, Record<WindowId, { current: SearchExtra; previous: SearchExtra }>> = {
   pq: {
     week: { current: extra(980, 420, 18), previous: extra(910, 414, 11) },
     month: { current: extra(4100, 420, 64), previous: extra(3680, 390, 41) },
@@ -116,7 +116,7 @@ const searchExtra: Record<ClientId, Record<WindowId, { current: SearchExtra; pre
   },
 };
 
-const siteExtra: Record<ClientId, Record<WindowId, { current: SiteExtra; previous: SiteExtra }>> = {
+const siteExtra: Record<WarehouseId, Record<WindowId, { current: SiteExtra; previous: SiteExtra }>> = {
   pq: {
     week: { current: site(10, 640), previous: site(8, 580) },
     month: { current: site(38, 2480), previous: site(31, 2100) },
@@ -134,7 +134,7 @@ const siteExtra: Record<ClientId, Record<WindowId, { current: SiteExtra; previou
   },
 };
 
-const socialExtra: Record<ClientId, Record<WindowId, { current: SocialExtra; previous: SocialExtra }>> = {
+const socialExtra: Record<WarehouseId, Record<WindowId, { current: SocialExtra; previous: SocialExtra }>> = {
   pq: {
     week: { current: social(22, 48), previous: social(41, 70) },
     month: { current: social(140, 310), previous: social(160, 340) },
@@ -152,7 +152,7 @@ const socialExtra: Record<ClientId, Record<WindowId, { current: SocialExtra; pre
   },
 };
 
-const crawlMissing: Record<ClientId, { current: number; previous: number }> = {
+const crawlMissing: Record<WarehouseId, { current: number; previous: number }> = {
   pq: { current: 12, previous: 15 },
   apex: { current: 4, previous: 6 },
   northline: { current: 9, previous: 9 },
@@ -176,8 +176,8 @@ export type DetailRow = {
 export function detailRows(client: ClientId, window: WindowId, section: SectionId): DetailRow[] {
   const now = slice(client, window, "current");
   const then = slice(client, window, "previous");
-  const paidNow = paid[client][window].current;
-  const paidThen = paid[client][window].previous;
+  const paidNow = paid[warehouseId(client)][window].current;
+  const paidThen = paid[warehouseId(client)][window].previous;
   const costs = [now.google, now.linkedin, now.microsoft];
   const prevCosts = [then.google, then.linkedin, then.microsoft];
   const holdPaid = client === "pq";
@@ -201,9 +201,9 @@ export function detailRows(client: ClientId, window: WindowId, section: SectionI
   }
 
   if (section === "search") {
-    const semNow = searchExtra[client][window].current;
-    const semThen = searchExtra[client][window].previous;
-    const crawl = crawlMissing[client];
+    const semNow = searchExtra[warehouseId(client)][window].current;
+    const semThen = searchExtra[warehouseId(client)][window].previous;
+    const crawl = crawlMissing[warehouseId(client)];
     return [
       metric("Clicks", "Google Search Console · Clicks", num(now.gscClicks), num(then.gscClicks), countChange(now.gscClicks, then.gscClicks)),
       metric("Impressions", "Google Search Console · Impressions", num(now.gscImpressions), num(then.gscImpressions), countChange(now.gscImpressions, then.gscImpressions)),
@@ -217,8 +217,8 @@ export function detailRows(client: ClientId, window: WindowId, section: SectionI
   }
 
   if (section === "website") {
-    const siteNow = siteExtra[client][window].current;
-    const siteThen = siteExtra[client][window].previous;
+    const siteNow = siteExtra[warehouseId(client)][window].current;
+    const siteThen = siteExtra[warehouseId(client)][window].previous;
     return [
       metric("Sessions", "Google Analytics 4 · Sessions", num(now.sessions), num(then.sessions), countChange(now.sessions, then.sessions)),
       metric("Active Users", "Google Analytics 4 · Active Users", num(now.activeUsers), num(then.activeUsers), countChange(now.activeUsers, then.activeUsers)),
@@ -229,8 +229,8 @@ export function detailRows(client: ClientId, window: WindowId, section: SectionI
   }
 
   if (section === "social") {
-    const socNow = socialExtra[client][window].current;
-    const socThen = socialExtra[client][window].previous;
+    const socNow = socialExtra[warehouseId(client)][window].current;
+    const socThen = socialExtra[warehouseId(client)][window].previous;
     return [
       metric("Organic Follower Count", "LinkedIn Pages (organic) · Organic Follower Count", num(now.followers), num(then.followers), countChange(now.followers, then.followers)),
       metric("Organic Follower Gain", "LinkedIn Pages (organic) · Organic Follower Gain", String(now.followerGain), String(then.followerGain), countChange(now.followerGain, then.followerGain)),
@@ -241,8 +241,8 @@ export function detailRows(client: ClientId, window: WindowId, section: SectionI
     ];
   }
 
-  const siteNow = siteExtra[client][window].current;
-  const siteThen = siteExtra[client][window].previous;
+  const siteNow = siteExtra[warehouseId(client)][window].current;
+  const siteThen = siteExtra[warehouseId(client)][window].previous;
   return [
     metric("Number Of Open Deals", "HubSpot · Number Of Open Deals", String(now.openDeals), String(then.openDeals), countChange(now.openDeals, then.openDeals), holdPipe),
     metric("Total Open Deal Value", "HubSpot · Total Open Deal Value", money(now.openDealValue), money(then.openDealValue), change(now.openDealValue, then.openDealValue), holdPipe),
@@ -278,7 +278,7 @@ export function bookRows(window: WindowId, section: SectionId): { columns: strin
       columns: ["Client", "Search Clicks", "Average Position", "Organic Traffic"],
       rows: ids.map((id) => {
         const now = slice(id, window, "current");
-        const sem = searchExtra[id][window].current;
+        const sem = searchExtra[warehouseId(id)][window].current;
         return {
           id,
           values: [num(now.gscClicks), now.gscPosition, num(sem.traffic)],
@@ -334,8 +334,8 @@ export type PlatformSplit = {
 export function paidSplit(client: ClientId, window: WindowId): PlatformSplit[] {
   const now = slice(client, window, "current");
   const then = slice(client, window, "previous");
-  const current = paid[client][window].current;
-  const previous = paid[client][window].previous;
+  const current = paid[warehouseId(client)][window].current;
+  const previous = paid[warehouseId(client)][window].previous;
   const impressions = share(now.impressions, current.map((item) => item.impressions));
   const impressionsPrev = share(then.impressions, previous.map((item) => item.impressions));
   const labels = ["Google Ads", "LinkedIn Ads", "Microsoft Advertising"] as const;
@@ -379,7 +379,7 @@ export function paidMonthRows(client: ClientId): { source: string; values: numbe
   ] as const;
   return names.map(([source, part], index) => ({
     source,
-    values: monthlyCost[client].map((month) => {
+    values: monthlyCost[warehouseId(client)].map((month) => {
       if (index === names.length - 1) {
         const prior = names.slice(0, -1).reduce((sum, [, share]) => sum + Math.round((month * share) / total), 0);
         return month - prior;
@@ -441,9 +441,9 @@ export function sourceBars(client: ClientId, window: WindowId, section: SectionI
     ];
   }
   if (section === "search") {
-    const semNow = searchExtra[client][window].current;
-    const semThen = searchExtra[client][window].previous;
-    const crawl = crawlMissing[client];
+    const semNow = searchExtra[warehouseId(client)][window].current;
+    const semThen = searchExtra[warehouseId(client)][window].previous;
+    const crawl = crawlMissing[warehouseId(client)];
     return [
       bar("Google Search Console · Clicks", now.gscClicks, then.gscClicks, false, `Average position ${now.gscPosition}, was ${then.gscPosition}`),
       bar("Semrush · Organic Traffic", semNow.traffic, semThen.traffic, false, "Estimate, not Google Analytics 4"),
@@ -451,8 +451,8 @@ export function sourceBars(client: ClientId, window: WindowId, section: SectionI
     ];
   }
   if (section === "website") {
-    const siteNow = siteExtra[client][window].current;
-    const siteThen = siteExtra[client][window].previous;
+    const siteNow = siteExtra[warehouseId(client)][window].current;
+    const siteThen = siteExtra[warehouseId(client)][window].previous;
     return [
       bar("Google Analytics 4 · Sessions", now.sessions, then.sessions, false, `Bounce rate ${now.bounce}, was ${then.bounce}`),
       bar("Google Analytics 4 · Active Users", now.activeUsers, then.activeUsers, false, `Average session duration ${now.duration}`),
@@ -460,16 +460,16 @@ export function sourceBars(client: ClientId, window: WindowId, section: SectionI
     ];
   }
   if (section === "social") {
-    const socNow = socialExtra[client][window].current;
-    const socThen = socialExtra[client][window].previous;
+    const socNow = socialExtra[warehouseId(client)][window].current;
+    const socThen = socialExtra[warehouseId(client)][window].previous;
     return [
       bar("LinkedIn Pages · Impression Count", now.impressionCount, then.impressionCount, false, `Engagement ${now.engagement}`),
       bar("LinkedIn Pages · Organic Follower Count", now.followers, then.followers, false, `Gain ${now.followerGain}, was ${then.followerGain}`),
       bar("LinkedIn Pages · Like Count", socNow.likes, socThen.likes, false),
     ];
   }
-  const siteNow = siteExtra[client][window].current;
-  const siteThen = siteExtra[client][window].previous;
+  const siteNow = siteExtra[warehouseId(client)][window].current;
+  const siteThen = siteExtra[warehouseId(client)][window].previous;
   return [
     bar("HubSpot · Total Open Deal Value", now.openDealValue, then.openDealValue, true, undefined, holdPipe),
     bar("HubSpot · Number Of Open Deals", now.openDeals, then.openDeals, false, undefined, holdPipe),
@@ -479,15 +479,15 @@ export function sourceBars(client: ClientId, window: WindowId, section: SectionI
 }
 
 export function searchWindow(client: ClientId, window: WindowId) {
-  return searchExtra[client][window];
+  return searchExtra[warehouseId(client)][window];
 }
 
 export function siteWindow(client: ClientId, window: WindowId) {
-  return siteExtra[client][window];
+  return siteExtra[warehouseId(client)][window];
 }
 
 export function crawlWindow(client: ClientId) {
-  return crawlMissing[client];
+  return crawlMissing[warehouseId(client)];
 }
 
 export { monthLabels };

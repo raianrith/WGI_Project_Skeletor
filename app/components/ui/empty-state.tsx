@@ -8,14 +8,14 @@ export function EmptyState({
 }: {
   icon: ReactNode;
   title: string;
-  explanation: string;
+  explanation?: string;
   action?: ReactNode;
 }) {
   return (
     <div className="ui-empty">
       <div className="ui-empty-icon" aria-hidden="true">{icon}</div>
       <strong>{title}</strong>
-      <p>{explanation}</p>
+      {explanation ? <p>{explanation}</p> : null}
       {action}
     </div>
   );

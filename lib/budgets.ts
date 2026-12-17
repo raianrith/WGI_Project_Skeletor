@@ -6,6 +6,7 @@ export type BudgetLine = {
   amount: number;
   from: string;
   to: string;
+  archived: boolean;
 };
 
 export type BudgetState = {
@@ -42,6 +43,7 @@ type LineRow = {
   amount: number | string;
   period_from: string;
   period_to: string;
+  archived?: boolean;
 };
 
 function toLine(row: LineRow): BudgetLine | null {
@@ -51,7 +53,7 @@ function toLine(row: LineRow): BudgetLine | null {
   if (!/^[0-9a-f-]{36}$/i.test(row.id) || !row.name) return null;
   if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000_000_000) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return null;
-  return { id: row.id, name: row.name, amount: Math.round(amount * 100) / 100, from, to };
+  return { id: row.id, name: row.name, amount: Math.round(amount * 100) / 100, from, to, archived: row.archived === true };
 }
 
 function isClient(value: string): value is ClientId {
@@ -61,7 +63,7 @@ function isClient(value: string): value is ClientId {
 export async function readBudgetState(clientId: ClientId): Promise<BudgetState> {
   if (!isClient(clientId)) return { lines: [], hidden: [] };
   const [rows, hidden] = await Promise.all([
-    rest<LineRow[]>(`wgi_360_budget_lines?client_id=eq.${clientId}&select=id,name,amount,period_from,period_to&order=created_at.asc`),
+    rest<LineRow[]>(`wgi_360_budget_lines?client_id=eq.${clientId}&select=id,name,amount,period_from,period_to,archived&order=created_at.asc`),
     rest<{ name: string }[]>(`wgi_360_budget_hidden?client_id=eq.${clientId}&select=name&order=created_at.asc`),
   ]);
   return {
@@ -83,6 +85,7 @@ export async function addBudgetLine(clientId: ClientId, line: BudgetLine) {
       amount: line.amount,
       period_from: line.from,
       period_to: line.to,
+      archived: line.archived === true,
     }),
   });
   return { error: "", ...(await readBudgetState(clientId)) };
@@ -99,7 +102,25 @@ export async function updateBudgetLine(clientId: ClientId, line: BudgetLine) {
       amount: line.amount,
       period_from: line.from,
       period_to: line.to,
+      archived: line.archived === true,
     }),
+  });
+  return { error: "", ...(await readBudgetState(clientId)) };
+}
+
+export async function setBudgetPlacement(clientId: ClientId, id: string, archived: boolean, dates?: { from: string; to: string }) {
+  const current = await readBudgetState(clientId);
+  const line = current.lines.find((row) => row.id === id);
+  if (!line) return { error: "That line item is no longer in the list.", ...current };
+  const from = archived ? line.from : dates?.from ?? line.from;
+  const to = archived ? line.to : dates?.to ?? line.to;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
+    return { error: "Set a start date and an end date.", ...current };
+  }
+  await rest(`wgi_360_budget_lines?id=eq.${id}&client_id=eq.${clientId}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify(archived ? { archived: true } : { archived: false, period_from: from, period_to: to }),
   });
   return { error: "", ...(await readBudgetState(clientId)) };
 }

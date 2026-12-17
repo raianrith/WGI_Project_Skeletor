@@ -19,11 +19,11 @@ type AudienceValue = {
 const AudienceContext = createContext<AudienceValue | null>(null);
 
 function knownClient(value: string | undefined): ClientId | null {
-  if (value === "pq" || value === "apex" || value === "northline") return value;
+  if (value === "pq" || value === "apex" || value === "northline" || value === "viking") return value;
   return null;
 }
 
-const everyClient: ClientId[] = ["pq", "apex", "northline"];
+const everyClient: ClientId[] = ["pq", "apex", "northline", "viking"];
 
 function rememberScope(next: ClientScope) {
   document.cookie = `wgi360_scope=${next};path=/;max-age=31536000;samesite=lax`;
@@ -37,11 +37,12 @@ function startScope(initial: ClientScope | undefined, canViewAll: boolean, allow
 
 export function AudienceProvider({ session, initialScope, children }: { session: SessionPayload | null; initialScope?: ClientScope; children: React.ReactNode }) {
   const locked = session?.role === "client" ? knownClient(session.clientId) : null;
-  const allowed = locked
+  const listed = locked
     ? [locked]
     : session?.role === "wgi" && session.ready && !session.allClients
-      ? everyClient.filter((id) => session.clients?.includes(id))
+      ? everyClient.filter((id): id is "pq" | "apex" | "northline" => id !== "viking" && Boolean(session.clients?.includes(id)))
       : everyClient;
+  const allowed = locked || listed.includes("viking") ? listed : [...listed, "viking" as const];
   const fallback = allowed[0] ?? "pq";
   const canViewAll = !locked && allowed.length > 1;
   const sessionKey = locked ? `client:${locked}` : session?.email ? `wgi:${session.email}` : "signed-out";

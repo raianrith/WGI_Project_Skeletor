@@ -7,17 +7,13 @@ import { useAudience } from "@/lib/audience";
 import { monthName } from "@/lib/paid";
 import { fileBounds, pipelineChoices, pipelineDeals, pipelineMoney, sourceLabel, stageLabel, stageOrder as dealStageOrder, type PipelineDeal } from "@/lib/pipeline";
 import { ClosedWonCard } from "@/app/components/closed-won";
-import { attributionFor } from "@/config/attribution";
-import { closedDealsForClient } from "@/lib/client-deals";
-import { pipelineAllowed, summarize } from "@/lib/closed-won";
 import { color } from "@/styles/tokens";
 import { compactCurrency, niceTicks } from "./ui/chart-axis";
 import { DeltaPill } from "./ui/delta-pill";
-import { EmptyState } from "./ui/empty-state";
 import { Select } from "./ui/select";
-import { deleteBudgetLine, listBudgetState, listLifecycleDays, saveBudgetLine, type BudgetLine, type BudgetState, type LifecycleDay } from "@/app/overview/actions";
+import { deleteBudgetLine, listBudgetState, listLifecycleDays, placeBudgetLine, saveBudgetLine, type BudgetLine, type BudgetState, type LifecycleDay } from "@/app/overview/actions";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
-import { addDays, axisText, chipLabel, clampDate, coverage, inSpan, isSelectedSpan, iso, longDate, pad, parse, rangeLabel, trailingSpans, type Span } from "@/lib/spans";
+import { addDays, axisText, chipLabel, clampDate, coverage, inSpan, isCompletePeriod, isSelectedSpan, iso, longDate, pad, parse, rangeLabel, trailingSpans, type Grain, type Span } from "@/lib/spans";
 
 const missing = "No data for this period";
 
@@ -134,7 +130,7 @@ export function ExecutiveOverview() {
     window.setTimeout(() => opener?.focus(), 0);
   };
 
-  const activeLines = lines.filter((line) => line.from <= current.to && line.to >= current.from);
+  const activeLines = lines.filter((line) => !line.archived && line.from <= current.to && line.to >= current.from);
   const budgetTotal = activeLines.reduce((sum, line) => sum + line.amount, 0);
   const budgetItems = [...activeLines].sort((left, right) => right.amount - left.amount || left.name.localeCompare(right.name));
   const applyBudget = (state: BudgetState) => {
@@ -144,8 +140,8 @@ export function ExecutiveOverview() {
 
   return (
     <>
-      <section aria-label={`What ${client.name} invested`}>
-        <h2>What {client.name} invested</h2>
+      <section aria-label={`What ${client.name} Invested`}>
+        <h2>What {client.name} Invested</h2>
         <BudgetCard
           items={budgetItems}
           total={budgetTotal}
@@ -160,6 +156,7 @@ export function ExecutiveOverview() {
             compose={compose}
             clientId={clientId}
             lines={lines}
+            hidden={hidden}
             current={current}
             onClose={closeBudget}
             onChange={applyBudget}
@@ -167,8 +164,8 @@ export function ExecutiveOverview() {
         ) : null}
       </section>
 
-      <section aria-label="Demand it created">
-        <h2>Demand it created</h2>
+      <section aria-label="Demand It Created">
+        <h2>Demand It Created</h2>
         <FunnelChart label={current.label} stages={lifecycle} choice={stageChoice} days={lifecycleDays} span={current} previous={previous} onChoose={chooseStage} />
       </section>
 
@@ -180,13 +177,6 @@ export function ExecutiveOverview() {
       <section aria-label="Revenue it closed">
         <h2>Revenue it closed</h2>
         <ClosedWonCard key={clientId} clientId={clientId} />
-      </section>
-
-      <section aria-label="Return on the investment">
-        <h2>Return on the investment</h2>
-        <div className="exec-stack">
-          <RoiCard clientId={clientId} span={current} budget={budgetTotal} hasBudget={activeLines.length > 0} onAdd={(button) => openBudget(true, button)} />
-        </div>
       </section>
     </>
   );
@@ -470,6 +460,7 @@ function BudgetDialog({
   compose,
   clientId,
   lines,
+  hidden,
   current,
   onClose,
   onChange,
@@ -478,6 +469,7 @@ function BudgetDialog({
   compose: boolean;
   clientId: string;
   lines: BudgetLine[];
+  hidden: string[];
   current: Span;
   onClose: () => void;
   onChange: (state: BudgetState) => void;
@@ -494,7 +486,31 @@ function BudgetDialog({
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [leaving, setLeaving] = useState<{ id: string; to: "current" | "past" } | null>(null);
+  const [tabHint, setTabHint] = useState<"current" | "past" | null>(null);
   const wasOpen = useRef(false);
+  const linesRef = useRef(lines);
+  const hiddenRef = useRef(hidden);
+  const spanRef = useRef(current);
+  const placeQueue = useRef(Promise.resolve());
+  const pendingMove = useRef<{ line: BudgetLine; to: "current" | "past"; timer: number } | null>(null);
+  linesRef.current = lines;
+  hiddenRef.current = hidden;
+  spanRef.current = current;
+
+  useEffect(() => () => {
+    const job = pendingMove.current;
+    if (!job) return;
+    window.clearTimeout(job.timer);
+    pendingMove.current = null;
+    const span = spanRef.current;
+    const past = job.to === "past";
+    const overlap = job.line.from <= span.to && job.line.to >= span.from;
+    const nextLine: BudgetLine = past
+      ? { ...job.line, archived: true }
+      : { ...job.line, archived: false, ...(overlap ? {} : { from: span.from, to: span.to }) };
+    void placeBudgetLine({ clientId, id: job.line.id, archived: nextLine.archived, from: nextLine.from, to: nextLine.to });
+  }, [clientId]);
 
   useEffect(() => {
     const node = dialog.current;
@@ -535,8 +551,9 @@ function BudgetDialog({
     setCalendarOpen(false);
   };
 
-  const currentLines = [...lines.filter((line) => line.from <= current.to && line.to >= current.from)].sort((left, right) => right.amount - left.amount || left.name.localeCompare(right.name));
-  const pastLines = [...lines.filter((line) => line.to < current.from || line.from > current.to)].sort((left, right) => right.amount - left.amount || left.name.localeCompare(right.name));
+  const overlaps = (line: BudgetLine) => !line.archived && line.from <= current.to && line.to >= current.from;
+  const currentLines = [...lines.filter(overlaps)].sort((left, right) => right.amount - left.amount || left.name.localeCompare(right.name));
+  const pastLines = [...lines.filter((line) => !overlaps(line))].sort((left, right) => right.amount - left.amount || left.name.localeCompare(right.name));
   const shown = when === "current" ? currentLines : pastLines;
   const fieldErrors = budgetFieldErrors(name, amount, from, to);
   const formReady = !fieldErrors.name && !fieldErrors.amount && !fieldErrors.dates;
@@ -588,10 +605,64 @@ function BudgetDialog({
     setNotice("Line item deleted");
   };
 
+  const applyMove = (line: BudgetLine, to: "current" | "past") => {
+    const past = to === "past";
+    const overlap = line.from <= current.to && line.to >= current.from;
+    const nextLine: BudgetLine = past
+      ? { ...line, archived: true }
+      : { ...line, archived: false, ...(overlap ? {} : { from: current.from, to: current.to }) };
+    const nextLines = linesRef.current.map((row) => (row.id === line.id ? nextLine : row));
+    linesRef.current = nextLines;
+    onChange({ lines: nextLines, hidden: hiddenRef.current });
+    setNotice(`${line.name} moved to ${past ? "Past" : "Current"}`);
+    placeQueue.current = placeQueue.current.then(async () => {
+      const result = await placeBudgetLine({ clientId, id: line.id, archived: nextLine.archived, from: nextLine.from, to: nextLine.to });
+      if (result.error) {
+        const reverted = linesRef.current.map((row) => (row.id === line.id ? line : row));
+        linesRef.current = reverted;
+        onChange({ lines: reverted, hidden: result.hidden });
+        setNotice(result.error);
+        return;
+      }
+      const saved = result.lines.find((row) => row.id === line.id);
+      const merged = linesRef.current.map((row) => (row.id === line.id && saved ? saved : row));
+      linesRef.current = merged;
+      onChange({ lines: merged, hidden: result.hidden });
+    });
+  };
+
+  const finishMove = () => {
+    const job = pendingMove.current;
+    if (!job) return;
+    window.clearTimeout(job.timer);
+    pendingMove.current = null;
+    setLeaving(null);
+    applyMove(job.line, job.to);
+  };
+
   const showWhen = (next: "current" | "past") => {
+    finishMove();
     setWhen(next);
     setConfirmId(null);
     clearForm();
+  };
+
+  const moveLine = (line: BudgetLine) => {
+    if (pendingMove.current) return;
+    const to = when === "current" ? "past" : "current";
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTabHint(to);
+    if (reduce) {
+      applyMove(line, to);
+      return;
+    }
+    setLeaving({ id: line.id, to });
+    const timer = window.setTimeout(() => {
+      pendingMove.current = null;
+      setLeaving(null);
+      applyMove(line, to);
+    }, 640);
+    pendingMove.current = { line, to, timer };
   };
 
   const form = (
@@ -637,13 +708,13 @@ function BudgetDialog({
           </button>
         </div>
         <div className="budget-switch" role="group" aria-label="Current or past line items">
-          <button type="button" aria-pressed={when === "current"} onClick={() => showWhen("current")}>Current</button>
-          <button type="button" aria-pressed={when === "past"} onClick={() => showWhen("past")}>Past</button>
+          <button type="button" className={tabHint === "current" ? "budget-tab-hint" : undefined} aria-pressed={when === "current"} onClick={() => showWhen("current")}>Current</button>
+          <button type="button" className={tabHint === "past" ? "budget-tab-hint" : undefined} aria-pressed={when === "past"} onClick={() => showWhen("past")}>Past</button>
         </div>
         <ul className="budget-lines">
           {shown.map((line) => (
             mode === line.id ? <li key={line.id}>{form}</li> : (
-              <li key={line.id} className="budget-row">
+              <li key={line.id} className={leaving?.id === line.id ? "budget-row budget-row-leave" : "budget-row"}>
                 {confirmId === line.id ? (
                   <div className="budget-confirm">
                     <p>Delete {line.name}?</p>
@@ -657,6 +728,17 @@ function BudgetDialog({
                       <span>{periodPill(line.from, line.to)}</span>
                     </span>
                     <span className="budget-row-amount">{pipelineMoney(line.amount)}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      className="budget-place"
+                      aria-checked={(leaving?.id === line.id ? leaving.to : when) === "current"}
+                      aria-label={(leaving?.id === line.id ? leaving.to : when) === "current" ? `${line.name} is current. Move to past.` : `${line.name} is past. Move to current.`}
+                      onClick={() => moveLine(line)}
+                    >
+                      <span className="budget-place-label">{(leaving?.id === line.id ? leaving.to : when) === "current" ? "Current" : "Past"}</span>
+                      <span className="budget-place-track" aria-hidden="true"><span className="budget-place-knob" /></span>
+                    </button>
                     <span className="budget-row-actions">
                       <button type="button" aria-label={`Edit ${line.name}`} disabled={pending} onClick={() => startEdit(line)}>
                         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.2 3.2 12.8 6.8M3 13l.7-2.8L10.6 3.3a1.2 1.2 0 0 1 1.7 0l.4.4a1.2 1.2 0 0 1 0 1.7L5.8 12.3 3 13Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>
@@ -897,22 +979,20 @@ function mixWhite(hex: string, amount: number) {
 }
 
 function slabGeometry(index: number, count: number, width: number) {
-  const neck = 0.36;
-  const step = (1 - neck) / count;
-  const topFrac = 1 - index * step;
-  const bottomFrac = 1 - (index + 1) * step;
-  const topInset = ((1 - topFrac) / 2) * width;
-  const bottomInset = ((1 - bottomFrac) / 2) * width;
+  const drops = Math.max(count * 2 - 1, 1);
+  const step = (width * 0.64) / drops;
+  const topWidth = Math.max(width - index * step * 2, step * 2);
+  const bottomWidth = Math.max(topWidth - step, step);
+  const topInset = (width - topWidth) / 2;
+  const bottomInset = (width - bottomWidth) / 2;
   const body = 52;
-  const last = index === count - 1;
-  const height = last ? 68 : body;
-  const d = last ? neckPath(width, topInset, bottomInset, body) : roundedPoly([
+  const d = roundedPoly([
     { x: topInset, y: 0 },
     { x: width - topInset, y: 0 },
     { x: width - bottomInset, y: body },
     { x: bottomInset, y: body },
-  ], 6);
-  return { d, height, edge: ((topFrac + bottomFrac) / 4) * 100, mid: bottomFrac * 100 };
+  ], 4);
+  return { d, height: body, mid: (Math.min(topWidth, bottomWidth) / Math.max(width, 1)) * 100 };
 }
 
 function roundedPoly(points: { x: number; y: number }[], radius: number) {
@@ -939,30 +1019,6 @@ function roundedPoly(points: { x: number; y: number }[], radius: number) {
   return `${path} Z`;
 }
 
-function neckPath(width: number, topInset: number, bottomInset: number, body: number) {
-  const radius = 6;
-  const tip = body + 16;
-  const shoulder = body - 8;
-  const leftTop = topInset;
-  const rightTop = width - topInset;
-  const leftBottom = bottomInset;
-  const rightBottom = width - bottomInset;
-  const mid = width / 2;
-  const rightShoulder = rightTop + (rightBottom - rightTop) * (shoulder / body);
-  const leftShoulder = leftTop + (leftBottom - leftTop) * (shoulder / body);
-  return [
-    `M ${leftTop + radius} 0`,
-    `L ${rightTop - radius} 0`,
-    `Q ${rightTop} 0 ${rightTop + (rightShoulder - rightTop) * (radius / shoulder)} ${radius}`,
-    `L ${rightShoulder} ${shoulder}`,
-    `C ${rightBottom} ${body - 2} ${mid + (rightBottom - mid) * 0.55} ${tip} ${mid} ${tip}`,
-    `C ${mid - (mid - leftBottom) * 0.55} ${tip} ${leftBottom} ${body - 2} ${leftShoulder} ${shoulder}`,
-    `L ${leftTop + (leftShoulder - leftTop) * (radius / shoulder)} ${radius}`,
-    `Q ${leftTop} 0 ${leftTop + radius} 0`,
-    "Z",
-  ].join(" ");
-}
-
 const funnelColors = [color.teal100, color.teal200, color.teal300, color.teal400, color.teal500];
 const funnelInk = [color.teal700, color.teal700, color.teal700, color.teal700, color.bgCard];
 
@@ -983,6 +1039,7 @@ function FunnelChart({
   previous: Span;
   onChoose: (row: FunnelRow, stage: string) => void;
 }) {
+  const { grain } = useDashboardPeriod();
   const listRef = useRef<HTMLOListElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -1000,7 +1057,7 @@ function FunnelChart({
     const count = stage ? entered(days, stage, span) : null;
     const before = stage ? entered(days, stage, previous) : null;
     const delta = count != null && before ? ((count - before) / before) * 100 : null;
-    return { name, stage, count, before, delta, title: stage || "Choose a stage", spark: sparkline(days, stage, span) };
+    return { name, stage, count, before, delta, title: stage || "Choose a stage", spark: sparkline(days, stage, grain, span) };
   });
   const topCount = rows[0]?.count ?? null;
 
@@ -1016,9 +1073,9 @@ function FunnelChart({
             <Popover.Content className="ui-select-menu funnel-edit" align="end" sideOffset={6}>
               {funnel.map((name, index) => (
                 <label key={name}>
-                  {name}
+                  {`Stage ${index + 1}`}
                   <Select
-                    label={`Lifecycle stage for level ${index + 1}, ${name}`}
+                    label={`Lifecycle stage for Stage ${index + 1}`}
                     value={stages.includes(choice[name]) ? choice[name] : ""}
                     disabled={!stages.length}
                     onChange={(value) => onChoose(name, value)}
@@ -1039,7 +1096,7 @@ function FunnelChart({
           const countLabel = row.count === null ? missing : row.count.toLocaleString("en-US");
           const tipId = `funnel-tip-${index}`;
           return (
-            <li key={row.name} className="funnel-level" style={{ ["--i" as string]: String(index), ["--edge" as string]: `${shape.edge}%`, ["--mid" as string]: `${shape.mid}%`, ["--ink" as string]: funnelInk[index], ["--dot" as string]: funnelColors[index] }}>
+            <li key={row.name} className="funnel-level" style={{ ["--i" as string]: String(index), ["--mid" as string]: `${shape.mid}%`, ["--ink" as string]: funnelInk[index], ["--dot" as string]: funnelColors[index] }}>
               <div className="funnel-slab">
                 <svg viewBox={`0 0 ${Math.max(width, 1)} ${shape.height}`} width="100%" height={shape.height} role="img" aria-label={`Level ${index + 1}, ${row.title}: ${countLabel}`}>
                   <defs>
@@ -1051,7 +1108,6 @@ function FunnelChart({
                   <path d={shape.d} fill={`url(#funnel-fill-${index})`} />
                 </svg>
                 <span className="funnel-name" aria-hidden="true">{row.title}</span>
-                <span className="funnel-leader" aria-hidden="true" />
                 <span className="funnel-tip" id={tipId} role="tooltip">{funnelTip(row.title, row.count, topCount)}</span>
               </div>
               <div className="funnel-meter">
@@ -1084,9 +1140,11 @@ const dealStageGroups = pipelineChoices.filter((item) => item.id !== "all").map(
     .sort((left, right) => dealStageOrder(item.id, left) - dealStageOrder(item.id, right)),
 }));
 
+const allStageValues = dealStageGroups.flatMap((group) => group.stages.map((item) => `${group.id}:${item}`));
+
 function PipelineChart({ ready }: { ready: boolean }) {
   const { grain, current, previous } = useDashboardPeriod();
-  const [stage, setStage] = useState("");
+  const [stages, setStages] = useState<string[]>(allStageValues);
   const [pipelines, setPipelines] = useState<string[]>(pipelineIds);
   const [sources, setSources] = useState<string[]>(dealSources);
   const [menu, setMenu] = useState<"pipeline" | "stage" | "source" | null>(null);
@@ -1098,7 +1156,13 @@ function PipelineChart({ ready }: { ready: boolean }) {
   const allSources = sources.length === dealSources.length;
   const allPipelines = pipelines.length === pipelineIds.length;
   const pipelineSet = new Set(pipelines);
-  const filterKey = `${current.id}|${[...pipelines].sort().join(",")}|${stage}|${[...sources].sort().join(",")}`;
+  const pipelineStageValues = dealStageGroups
+    .filter((group) => pipelines.includes(group.id))
+    .flatMap((group) => group.stages.map((item) => `${group.id}:${item}`));
+  const chosenStages = stages.filter((value) => pipelineStageValues.includes(value));
+  const allStages = pipelineStageValues.length > 0 && chosenStages.length === pipelineStageValues.length;
+  const stageFilter = allStages ? null : new Set(chosenStages);
+  const filterKey = `${current.id}|${[...pipelines].sort().join(",")}|${allStages ? "*" : [...chosenStages].sort().join(",")}|${[...sources].sort().join(",")}`;
 
   useEffect(() => {
     if (!menu) return;
@@ -1118,17 +1182,17 @@ function PipelineChart({ ready }: { ready: boolean }) {
 
   const everyone = new Set(dealSources);
   const chosen = new Set(sources);
-  const totalNow = ready ? spanDealAmount(current, stage, everyone, pipelineSet) : null;
-  const totalThen = ready ? spanDealAmount(previous, stage, everyone, pipelineSet) : null;
-  const selectedNow = ready ? spanDealAmount(current, stage, chosen, pipelineSet) : null;
-  const selectedThen = ready ? spanDealAmount(previous, stage, chosen, pipelineSet) : null;
+  const totalNow = ready ? spanDealAmount(current, stageFilter, everyone, pipelineSet) : null;
+  const totalThen = ready ? spanDealAmount(previous, stageFilter, everyone, pipelineSet) : null;
+  const selectedNow = ready ? spanDealAmount(current, stageFilter, chosen, pipelineSet) : null;
+  const selectedThen = ready ? spanDealAmount(previous, stageFilter, chosen, pipelineSet) : null;
   const share = totalNow ? ((selectedNow ?? 0) / totalNow) * 100 : null;
   const versus = `vs ${chipLabel(previous)}`;
   const rows = periods.map((span, index) => {
-    const total = spanDealAmount(span, stage, everyone, pipelineSet);
-    const selected = spanDealAmount(span, stage, chosen, pipelineSet);
+    const total = spanDealAmount(span, stageFilter, everyone, pipelineSet);
+    const selected = spanDealAmount(span, stageFilter, chosen, pipelineSet);
     const sourceLines = orderedSources(sources)
-      .map((source) => ({ source, label: sourceLabel(source), amount: spanDealAmount(span, stage, new Set([source]), pipelineSet) }))
+      .map((source) => ({ source, label: sourceLabel(source), amount: spanDealAmount(span, stageFilter, new Set([source]), pipelineSet) }))
       .filter((item) => item.amount > 0);
     return {
       key: span.id,
@@ -1153,11 +1217,18 @@ function PipelineChart({ ready }: { ready: boolean }) {
 
   const applyPipelines = (next: string[]) => {
     setPipelines(next);
-    setStage((current) => {
-      if (!current) return current;
-      const id = current.slice(0, current.indexOf(":"));
-      return next.includes(id) ? current : "";
+  };
+  const listedStageValues = stageGroups.flatMap((group) => group.stages.map((item) => `${group.id}:${item}`));
+  const listedChosen = listedStageValues.filter((value) => stages.includes(value));
+  const allListedStages = listedStageValues.length > 0 && listedChosen.length === listedStageValues.length;
+  const toggleListedStages = () => {
+    setStages((current) => {
+      const rest = current.filter((value) => !listedStageValues.includes(value));
+      return allListedStages ? rest : [...rest, ...listedStageValues];
     });
+  };
+  const toggleStage = (value: string) => {
+    setStages((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
   };
   const togglePipeline = (value: string) => {
     applyPipelines(pipelines.includes(value) ? pipelines.filter((item) => item !== value) : [...pipelines, value]);
@@ -1196,17 +1267,25 @@ function PipelineChart({ ready }: { ready: boolean }) {
             ) : null}
           </div>
           <div className="pipe-filter">
-            <button type="button" className="pipe-button" title={stageButtonLabel(stage)} aria-label={`Deal stage, ${stageButtonLabel(stage)}`} aria-haspopup="listbox" aria-expanded={menu === "stage"} disabled={!ready} onClick={() => { setMenu(menu === "stage" ? null : "stage"); setStageQuery(""); }}>
-              <span>{stageButtonLabel(stage)}</span>
+            <button type="button" className="pipe-button" aria-label={`Deal stage, ${stageButtonLabel(chosenStages, pipelineStageValues)}`} aria-haspopup="dialog" aria-expanded={menu === "stage"} disabled={!ready} onClick={() => { setMenu(menu === "stage" ? null : "stage"); setStageQuery(""); }}>
+              <span>{stageButtonLabel(chosenStages, pipelineStageValues)}</span>
               <Chevron />
             </button>
             {menu === "stage" ? (
-              <div className="pipe-menu" role="listbox" aria-label="Deal stage">
+              <div className="pipe-menu" role="group" aria-label="Deal stage">
                 <div className="pipe-search">
                   <input autoFocus value={stageQuery} placeholder="Search stages" aria-label="Search stages" onChange={(event) => setStageQuery(event.target.value)} />
                 </div>
                 {!query || "all stages".includes(query) ? (
-                  <button type="button" role="option" aria-selected={stage === ""} className="pipe-option" onClick={() => { setStage(""); setMenu(null); }}>All stages</button>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={allListedStages}
+                      ref={(node) => { if (node) node.indeterminate = listedChosen.length > 0 && !allListedStages; }}
+                      onChange={toggleListedStages}
+                    />
+                    All stages
+                  </label>
                 ) : null}
                 {stageGroups.map((group) => (
                   <div key={group.id}>
@@ -1214,9 +1293,10 @@ function PipelineChart({ ready }: { ready: boolean }) {
                     {group.stages.map((item) => {
                       const value = `${group.id}:${item}`;
                       return (
-                        <button key={value} type="button" role="option" aria-selected={stage === value} className="pipe-option" onClick={() => { setStage(value); setMenu(null); }}>
+                        <label key={value}>
+                          <input type="checkbox" checked={stages.includes(value)} onChange={() => toggleStage(value)} />
                           {stageLabel(group.id, item)}
-                        </button>
+                        </label>
                       );
                     })}
                   </div>
@@ -1295,8 +1375,8 @@ function PipelineChart({ ready }: { ready: boolean }) {
                 >
                   <div className="mom-slot">
                     {row.flag ? <span className="mom-flag">{row.flag}</span> : null}
-                    <span key={`${filterKey}-back-${row.key}`} className={allSources ? `mom-fill only${row.active ? " is-current" : ""}${row.partial ? " partial" : ""}` : `mom-fill back${row.partial ? " partial" : ""}`} style={{ height: `${barHeight(row.total, scale)}%` }} />
-                    {allSources ? null : <span key={`${filterKey}-front-${row.key}`} className={`mom-fill front${row.active ? " is-current" : ""}`} style={{ height: `${barHeight(row.selected, scale)}%` }} />}
+                    <span key={`${filterKey}-back-${row.key}`} className={allSources ? `mom-fill only${row.active ? " is-current" : ""}${row.active && row.partial ? " partial" : ""}` : `mom-fill back${row.active && row.partial ? " partial" : ""}`} style={{ height: `${barHeight(row.total, scale)}%` }} />
+                    {allSources ? null : <span key={`${filterKey}-front-${row.key}`} className={`mom-fill front${row.active ? " is-current" : ""}${row.active && row.partial ? " partial" : ""}`} style={{ height: `${barHeight(row.selected, scale)}%` }} />}
                     <div className={index < 2 ? "mom-pop start" : index > rows.length * 0.72 ? "mom-pop end" : "mom-pop"} role="tooltip" id={`pipe-tip-${row.key}`} style={{ bottom: `calc(${barHeight(row.total, scale)}% + 10px)` }}>
                       <strong>{row.title}</strong>
                       <span>Total pipeline <b>{pipelineMoney(row.total)}</b></span>
@@ -1384,19 +1464,19 @@ function fileMonths() {
   return months;
 }
 
-function monthDealAmount(key: string, stage: string, sources: Set<string>, pipelines: Set<string>) {
-  return roundDealAmount(pipelineDeals.filter((row) => row.created.startsWith(key) && dealMatches(row, stage, sources, pipelines)));
+function monthDealAmount(key: string, stages: Set<string> | null, sources: Set<string>, pipelines: Set<string>) {
+  return roundDealAmount(pipelineDeals.filter((row) => row.created.startsWith(key) && dealMatches(row, stages, sources, pipelines)));
 }
 
-function spanDealAmount(span: { from: string; to: string }, stage: string, sources: Set<string>, pipelines: Set<string>) {
-  return roundDealAmount(pipelineDeals.filter((row) => inSpan(row.created, span) && dealMatches(row, stage, sources, pipelines)));
+function spanDealAmount(span: { from: string; to: string }, stages: Set<string> | null, sources: Set<string>, pipelines: Set<string>) {
+  return roundDealAmount(pipelineDeals.filter((row) => inSpan(row.created, span) && dealMatches(row, stages, sources, pipelines)));
 }
 
-function dealMatches(row: PipelineDeal, stage: string, sources: Set<string>, pipelines: Set<string>) {
+function dealMatches(row: PipelineDeal, stages: Set<string> | null, sources: Set<string>, pipelines: Set<string>) {
   if (!pipelines.has(row.pipeline)) return false;
   if (!sources.has(row.source)) return false;
-  if (!stage) return true;
-  return `${row.pipeline}:${row.stage}` === stage;
+  if (!stages) return true;
+  return stages.has(`${row.pipeline}:${row.stage}`);
 }
 
 function roundDealAmount(rows: PipelineDeal[]) {
@@ -1517,10 +1597,15 @@ function shareText(value: number) {
   return `${Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)}%`;
 }
 
-function stageButtonLabel(value: string) {
-  if (!value) return "All stages";
-  const index = value.indexOf(":");
-  return stageLabel(value.slice(0, index), value.slice(index + 1));
+function stageButtonLabel(selected: string[], visible: string[]) {
+  if (visible.length > 0 && selected.length === visible.length) return "All stages";
+  if (selected.length === 0) return "No stages";
+  if (selected.length === 1) {
+    const value = selected[0];
+    const index = value.indexOf(":");
+    return stageLabel(value.slice(0, index), value.slice(index + 1));
+  }
+  return `${selected.length} stages`;
 }
 
 const shortSources: Record<string, string> = {
@@ -1563,9 +1648,9 @@ function sourceStatLabel(sources: string[]) {
   return `${ordered.length} sources`;
 }
 
-function sourceBreakdown(key: string, stage: string, sources: string[], pipelines: Set<string>) {
+function sourceBreakdown(key: string, stages: Set<string> | null, sources: string[], pipelines: Set<string>) {
   return orderedSources(sources)
-    .map((source) => ({ source, label: sourceLabel(source), amount: monthDealAmount(key, stage, new Set([source]), pipelines) }))
+    .map((source) => ({ source, label: sourceLabel(source), amount: monthDealAmount(key, stages, new Set([source]), pipelines) }))
     .sort((left, right) => right.amount - left.amount || sourceOrder.indexOf(left.source) - sourceOrder.indexOf(right.source));
 }
 
@@ -1608,56 +1693,36 @@ function StageSelect({ label, value, stages, onChange }: { label: string; value:
   );
 }
 
-function RoiCard({ clientId, span, budget, hasBudget, onAdd }: { clientId: string; span: Span; budget: number; hasBudget: boolean; onAdd: (button: HTMLButtonElement) => void }) {
-  const config = attributionFor(clientId);
-  const deals = closedDealsForClient(clientId).filter((deal) => pipelineAllowed(deal, config) && deal.closed >= span.from && deal.closed <= span.to);
-  const sourced = summarize(deals, config).sourced.amount;
-  if (!hasBudget || sourced <= 0) {
-    return (
-      <EmptyState
-        icon={<SlidersHorizontal size={20} />}
-        title="ROI needs a budget and marketing-sourced revenue for this period"
-        explanation="Both numbers have to be present for this period."
-        action={<button type="button" className="ui-select" onClick={(event) => onAdd(event.currentTarget)}>Add budget</button>}
-      />
-    );
-  }
-  const ratio = (sourced - budget) / budget;
-  const perDollar = sourced / budget;
-  return (
-    <div className="ui-kpi">
-      <p>Marketing ROI</p>
-      <strong>{`${(ratio * 100).toFixed(1)}%`}</strong>
-      <span className="ui-kpi-compare">{`$${perDollar.toFixed(2)} returned per $1`}</span>
-    </div>
-  );
-}
-
-function sparkline(days: LifecycleDay[], stage: string, span: Span) {
+function sparkline(days: LifecycleDay[], stage: string, grain: Grain, current: Span) {
   if (!stage) return [];
-  const start = parse(span.from).getTime();
-  const end = parse(span.to).getTime();
-  const buckets = 8;
-  const width = Math.max(1, end - start);
-  const counts = Array.from({ length: buckets }, () => 0);
-  for (const row of days) {
-    if (row.stage !== stage || !row.day) continue;
-    const time = parse(row.day).getTime();
-    if (time < start || time > end) continue;
-    const index = Math.min(buckets - 1, Math.floor(((time - start) / width) * buckets));
-    counts[index] += row.contacts;
-  }
-  return counts;
+  const series = trailingSpans(grain === "custom" ? "month" : grain, current, 18);
+  const prior = series.slice(0, -1).filter((span) => coverage(span) === "full").slice(-6);
+  const points = [...prior, current];
+  return points.map((span, index) => ({
+    value: entered(days, stage, span),
+    partial: index === points.length - 1 && !isCompletePeriod(current, grain),
+  }));
 }
 
-function Sparkline({ points }: { points: number[] }) {
-  if (!points.length) return null;
-  const max = Math.max(...points, 1);
-  const step = 64 / Math.max(points.length - 1, 1);
-  const d = points.map((point, index) => `${index === 0 ? "M" : "L"}${(index * step).toFixed(1)} ${(18 - (point / max) * 16).toFixed(1)}`).join(" ");
+function Sparkline({ points }: { points: { value: number; partial: boolean }[] }) {
+  if (points.filter((point) => point.value > 0).length < 3) return null;
+  const width = 120;
+  const height = 28;
+  const max = Math.max(...points.map((point) => point.value), 1);
+  const step = width / Math.max(points.length - 1, 1);
+  const xy = points.map((point, index) => ({
+    x: index * step,
+    y: height - 4 - (point.value / max) * (height - 8),
+  }));
+  const dashed = Boolean(points.at(-1)?.partial && xy.length > 1);
+  const solid = dashed ? xy.slice(0, -1) : xy;
+  const path = (rows: { x: number; y: number }[]) => rows.map((point, index) => `${index ? "L" : "M"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+  const prev = xy.at(-2);
+  const last = xy.at(-1);
   return (
-    <svg className="funnel-spark" viewBox="0 0 64 20" width="64" height="20" aria-hidden="true">
-      <path d={d} fill="none" stroke={color.teal500} strokeWidth="1.5" />
+    <svg className="funnel-spark" viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
+      <path d={path(solid)} fill="none" stroke={color.teal500} strokeWidth="1.5" />
+      {dashed && prev && last ? <path d={`M${prev.x.toFixed(1)} ${prev.y.toFixed(1)} L${last.x.toFixed(1)} ${last.y.toFixed(1)}`} fill="none" stroke={color.teal500} strokeWidth="1.5" strokeDasharray="3 3" /> : null}
     </svg>
   );
 }

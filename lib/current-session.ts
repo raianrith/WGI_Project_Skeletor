@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { noteSignIn } from "./sign-ins";
 import { SESSION_COOKIE, readSession, sessionMaxAge, sessionToken, type SessionIdentity, type SessionRole } from "./session";
 
 export async function currentSession() {
@@ -21,5 +22,6 @@ export async function setSession(
     path: "/",
     maxAge: sessionMaxAge(),
   });
+  if (role === "client" || identity?.ready) await noteSignIn(identity?.email, { name: identity?.name, role, clientId });
   return true;
 }

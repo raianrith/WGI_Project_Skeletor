@@ -10,6 +10,7 @@ export type SelectGroup = { label?: string; options: SelectOption[] };
 type Common = {
   label: string;
   placeholder?: string;
+  allLabel?: string;
   groups?: SelectGroup[];
   options?: SelectOption[];
   disabled?: boolean;
@@ -33,13 +34,14 @@ export function Select(props: Single | Multi) {
   const searchable = flat.length > 10;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
   const selected = new Set(props.multiple ? props.value : [props.value]);
   const picked = flat.filter((option) => selected.has(option.value)).map((option) => option.label);
   const current = props.multiple
     ? props.value.length === 0
-      ? "None"
+      ? props.placeholder ?? "None"
       : props.value.length === flat.length
-        ? props.placeholder ?? picked.join(", ")
+        ? props.allLabel ?? props.placeholder ?? picked.join(", ")
         : picked.join(", ")
     : flat.find((option) => option.value === props.value)?.label ?? props.placeholder ?? "Select";
   const needle = query.trim().toLowerCase();
@@ -63,12 +65,21 @@ export function Select(props: Single | Multi) {
   return (
     <Popover.Root open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(""); }}>
       <Popover.Trigger asChild>
-        <button type="button" className="ui-select" aria-label={props.label} disabled={props.disabled}>
+        <button
+          type="button"
+          className="ui-select"
+          aria-label={props.label}
+          disabled={props.disabled}
+          ref={(node) => {
+            const next = node?.closest("dialog") ?? undefined;
+            setContainer((current) => (current === next ? current : next));
+          }}
+        >
           <span>{current}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </button>
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal container={container}>
         <Popover.Content className="ui-select-menu" align="start" sideOffset={4}>
           {searchable ? (
             <label className="ui-select-search">

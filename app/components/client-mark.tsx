@@ -4,6 +4,7 @@ export function ClientMark({ id }: { id: ClientId | "all" }) {
   if (id === "all") return <AllClientsMark />;
   if (id === "apex") return <ApexMark />;
   if (id === "northline") return <NorthlineMark />;
+  if (id === "viking") return <VikingMark />;
   return <QuincyMark />;
 }
 
@@ -37,6 +38,15 @@ function ApexMark() {
     <svg className="client-mark" viewBox="0 0 48 48" role="img" aria-label="Apex Heat Systems, stand-in">
       <rect width="48" height="48" rx="12" fill="#c2410c" />
       <path d="M24 10 36 34H12L24 10z" fill="#fff" />
+    </svg>
+  );
+}
+
+function VikingMark() {
+  return (
+    <svg className="client-mark" viewBox="0 0 48 48" role="img" aria-label="Viking Masek, stand-in">
+      <rect width="48" height="48" rx="12" fill="#1F6F67" />
+      <path d="M16 14h6l2 14 2-14h6l-5 22h-6L16 14z" fill="#fff" />
     </svg>
   );
 }

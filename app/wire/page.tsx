@@ -1,16 +1,15 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Portfolio } from "../components/portfolio";
-import { useAudience } from "@/lib/audience";
+import { HeartPulse } from "lucide-react";
+import { Card } from "../components/ui/card";
+import { EmptyState } from "../components/ui/empty-state";
 
 export default function Page() {
-  const { scope } = useAudience();
-  const router = useRouter();
-  useEffect(() => {
-    if (scope !== "all") router.replace("/");
-  }, [scope, router]);
-  if (scope !== "all") return null;
-  return <Portfolio />;
+  return (
+    <Card>
+      <EmptyState
+        icon={<HeartPulse size={20} />}
+        title="All Clients Health Is Coming Soon"
+        explanation="Every client will be on one page here, with the ones that need attention first."
+      />
+    </Card>
+  );
 }

@@ -1,5 +1,5 @@
-import { Website } from "../components/sections";
+import { SearchVisibility } from "../components/search-visibility";
 
 export default function Page() {
-  return <Website />;
+  return <SearchVisibility />;
 }

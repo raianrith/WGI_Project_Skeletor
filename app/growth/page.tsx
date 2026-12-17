@@ -1,5 +1,5 @@
-import { TrackNote } from "../components/track-note";
+import { GrowthEngine } from "../components/growth-engine";
 
 export default function Page() {
-  return <TrackNote name="Growth Engine" />;
+  return <GrowthEngine />;
 }

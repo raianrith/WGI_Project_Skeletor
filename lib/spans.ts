@@ -1,5 +1,7 @@
 import { monthName } from "@/lib/paid";
-import { fileBounds } from "@/lib/pipeline";
+import { fileBounds } from "@/lib/file-bounds";
+
+export { getComparisonRange, isCompletePeriod } from "./comparison-range";
 
 export type Grain = "week" | "biweekly" | "month" | "quarter" | "year" | "custom";
 export type Span = { id: string; label: string; from: string; to: string };
@@ -47,6 +49,13 @@ export function coverageNote(span: Span) {
 
 export function inSpan(date: string, span: { from: string; to: string }) {
   return Boolean(date) && date >= span.from && date <= span.to;
+}
+
+export function dataSpan(span: Span): Span {
+  const from = span.from < fileBounds.min ? fileBounds.min : span.from;
+  const to = span.to > fileBounds.max ? fileBounds.max : span.to;
+  if (from === span.from && to === span.to) return span;
+  return { ...span, from, to };
 }
 
 export function previousSpan(span: Span, grain: Exclude<Grain, "custom">): Span {

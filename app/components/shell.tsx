@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { ChevronDown, Database, HeartPulse, LayoutDashboard, Settings } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import * as Popover from "@radix-ui/react-popover";
 import { AudienceProvider, useAudience, type ClientScope } from "@/lib/audience";
 import { DashboardPeriodProvider, useDashboardPeriod } from "@/lib/dashboard-period";
 import { PeriodProvider } from "@/lib/period";
-import { fileBounds } from "@/lib/pipeline";
+import { fileBounds } from "@/lib/file-bounds";
+import { paidPlatformOrder, platformLabel, type PaidPlatformId } from "@/lib/paid";
 import { catalog, clampDate, grainLabel, grainOrder, longDate, periodLabel, type Grain } from "@/lib/spans";
 import { accountInitials, accountLabel, type SessionPayload } from "@/lib/session";
 import { productivePulled } from "@/lib/productive";
@@ -15,7 +18,7 @@ import { signOut } from "../login/actions";
 import { ActionLink } from "./action-link";
 import { Select } from "./ui/select";
 import { ClientMark } from "./client-mark";
-import { HealthLink, RailNav } from "./nav-link";
+import { RailNav } from "./nav-link";
 
 export function Shell({ session, theme, initialScope, children }: { session: SessionPayload | null; theme: "light" | "dark"; initialScope?: ClientScope; children: React.ReactNode }) {
   return (
@@ -31,13 +34,13 @@ export function Shell({ session, theme, initialScope, children }: { session: Ses
 
 function Frame({ session, theme, children }: { session: SessionPayload | null; theme: "light" | "dark"; children: React.ReactNode }) {
   const path = usePathname();
-  const paid = path === "/paid" || path === "/wire/paid";
-  const organic = path === "/website" || path === "/wire/website" || path === "/search";
-  const track = path === "/growth" || path === "/leads" || path === "/enablement" || path === "/outbound";
+  const paid = path === "/paid";
+  const organic = path === "/website" || path === "/search";
+  const track = path === "/growth" || path === "/leads" || path === "/enablement" || path === "/outbound" || path === "/campaigns" || path === "/data";
   const home = path === "/";
   const wireHome = path === "/wire";
-  const projects = path === "/projects" || path === "/wire/projects";
-  const pipeline = path === "/pipeline" || path === "/wire/pipeline";
+  const projects = path === "/projects";
+  const pipeline = path === "/pipeline";
   const settings = path === "/settings";
   const onboarding = path === "/onboarding";
   const clientInfo = path === "/clients";
@@ -75,11 +78,10 @@ function Frame({ session, theme, children }: { session: SessionPayload | null; t
   const paidNote = paid && viewingAll ? "All clients. Totals leave out stand-ins." : undefined;
   const websiteNote = organic && viewingAll ? "All clients. Totals leave out stand-ins." : undefined;
   const aggregate = home || wireHome || settings || projects || paid || organic || pipeline || onboarding || clientInfo || portal || track;
-  const wire = path === "/wire" || path.startsWith("/wire/");
   const title = home
     ? viewingAll ? "Overview" : "Executive Overview"
     : wireHome
-      ? viewingAll ? "Portfolio" : "Overview"
+      ? "All Clients Health"
       : paid
         ? !viewingAll && path === "/paid" ? "Paid Demand Capture" : "Paid Media"
         : organic
@@ -102,18 +104,23 @@ function Frame({ session, theme, children }: { session: SessionPayload | null; t
                           ? "Sales Enablement"
                           : path === "/outbound"
                             ? "Outbound & Target Account"
-                            : portal
+                            : path === "/campaigns"
+                              ? "Campaigns"
+                              : path === "/data"
+                                ? "Client Data Portal"
+                                : portal
                               ? "Portal preview"
                               : "WGI 360";
 
   return (
-    <div className={wire || portal ? "app wire-app" : "app"}>
+    <div className={portal ? "app wire-app" : "app"}>
       <a className="skip" href="#work">
         Skip to the week
       </a>
-      {wire ? <TopBar session={session} theme={theme} /> : portal ? null : <Rail session={session} theme={theme} />}
+      {portal ? null : <Rail session={session} theme={theme} />}
       <div className="work" id="work" ref={workRef}>
-        {wire || portal ? null : <AppBar title={title} />}
+        {portal ? null : <AppBar title={title} growth={path === "/growth"} plain={path === "/data" || wireHome} platforms={path === "/paid"} />}
+        {path === "/growth" ? <div id="growth-banner" /> : null}
         {titled || viewingAll ? null : <Band />}
         <div className="sheet">
           {viewingAll && !aggregate ? <ChooseClient /> : children}
@@ -123,12 +130,13 @@ function Frame({ session, theme, children }: { session: SessionPayload | null; t
   );
 }
 
-function AppBar({ title }: { title: string }) {
+function AppBar({ title, growth = false, plain = false, platforms = false }: { title: string; growth?: boolean; plain?: boolean; platforms?: boolean }) {
   const period = useDashboardPeriod();
   return (
     <header className="app-bar">
+      <div className="app-bar-inner">
       <h1>{title}</h1>
-      <div className="app-bar-tools">
+      {plain ? null : growth ? <div className="app-bar-tools" id="growth-tools" /> : <div className="app-bar-tools">
         <Select
           label="Period"
           value={period.grain}
@@ -148,8 +156,20 @@ function AppBar({ title }: { title: string }) {
             options={catalog[period.grain].map((item) => ({ value: item.id, label: item.label }))}
           />
         )}
+        {platforms ? (
+          <Select
+            label="Platforms"
+            multiple
+            allLabel="All platforms"
+            placeholder="No platforms"
+            value={period.platforms}
+            onChange={(value) => period.setPlatforms(value.filter((item): item is PaidPlatformId => (paidPlatformOrder as readonly string[]).includes(item)))}
+            options={paidPlatformOrder.map((id) => ({ value: id, label: platformLabel[id] }))}
+          />
+        ) : null}
         <span className="compare-chip">{period.comparison}</span>
         <span className="as-of">Data as of {longDate(fileBounds.max)}</span>
+      </div>}
       </div>
     </header>
   );
@@ -167,90 +187,22 @@ function PageTitle({ title, note, account, scrolled }: { title: string; note?: s
   );
 }
 
-function AccountHolder({ session, theme, mast }: { session: SessionPayload | null; theme: "light" | "dark"; mast?: boolean }) {
+function AccountHolder({ session, theme }: { session: SessionPayload | null; theme: "light" | "dark" }) {
   const role = session?.role === "wgi" ? "wgi" : "client";
-  const label = session ? accountLabel(session) : "Account";
   return (
     <div className="account-slot">
-      {session?.role === "wgi" && !mast ? <Account session={session} /> : null}
-      <AccountMenu role={role} theme={theme} mast={mast} label={label} />
+      {session?.role === "wgi" ? <Account session={session} /> : null}
+      <AccountMenu role={role} theme={theme} />
     </div>
   );
 }
 
-function TopBar({ session, theme }: { session: SessionPayload | null; theme: "light" | "dark" }) {
-  const path = usePathname();
-  const { audience, client, scope, allowed, role, setScope } = useAudience();
-  const canViewAll = role === "wgi" && allowed.length > 1;
-  const choices = Object.values(clients).filter((item) => allowed.includes(item.id));
-  const here = path === "/wire" ? "/" : path.startsWith("/wire/") ? path.slice(5) : path;
-  const analytics = here === "/projects" || here === "/paid" || here === "/website" || here === "/pipeline";
-  const analyticsLabel = here === "/paid" ? "Paid Media" : here === "/website" ? "Website" : here === "/pipeline" ? "Pipeline" : "Project Management";
-  const asOf = here === "/projects" ? "December 2, 2026" : here === "/website" ? "December 5, 2026" : "December 7, 2026";
-  const crumbs = path === "/settings"
-    ? ["Settings"]
-    : path === "/onboarding"
-      ? ["All Clients", "New Client Onboarding"]
-      : path === "/clients"
-        ? ["All Clients", "Client Information"]
-        : path === "/home"
-          ? ["Home"]
-          : analytics
-            ? scope === "all" ? ["All Clients", "Analytics", analyticsLabel] : ["All Clients", client.name, "Analytics", analyticsLabel]
-            : scope === "all"
-              ? ["All Clients"]
-              : ["All Clients", client.name, "Overview"];
-  const openOverview = () => {
-    if (scope === "all") setScope(allowed.find((id) => !clients[id].standIn) ?? allowed[0]);
-  };
-
-  return (
-    <header className="mast">
-      <div className="mast-row">
-        <div className="mast-brand">
-          <strong>WGI 360</strong>
-          <span className="mast-crumb">
-            {crumbs.map((crumb, index) => (
-              <span key={`${crumb}-${index}`}>{index ? " › " : ""}{crumb}</span>
-            ))}
-          </span>
-        </div>
-        <div className="mast-tools">
-          {choices.length > 1 ? (
-            <Select
-              label="Jump to client"
-              value={scope}
-              onChange={(value) => setScope(value as ClientScope)}
-              options={[
-                ...(canViewAll ? [{ value: "all", label: "Jump to client" }] : []),
-                ...choices.map((item) => ({ value: item.id, label: `${item.name}${item.standIn ? " (stand-in)" : ""}` })),
-              ]}
-            />
-          ) : null}
-          <span className="mast-asof">Data as of {asOf}</span>
-          <AccountHolder session={session} theme={theme} mast />
-        </div>
-      </div>
-      <div className="mast-nav">
-        <nav aria-label="Primary">
-          {audience === "strategist" ? <Link href="/home" aria-current={path === "/home" ? "page" : undefined}>Home</Link> : null}
-          {canViewAll ? (
-            <Link href="/wire" aria-current={path === "/wire" && scope === "all" ? "page" : undefined} onClick={() => setScope("all")}>All Clients</Link>
-          ) : null}
-          <Link href="/" aria-current={path === "/" && scope !== "all" ? "page" : undefined} onClick={openOverview}>Client Overview</Link>
-          <Link href={analytics ? path : "/wire/projects"} aria-current={analytics ? "page" : undefined}>Client Analytics</Link>
-        </nav>
-        {role === "wgi" && scope !== "all" ? <Link className="mast-preview" href="/portal">Preview client portal</Link> : null}
-      </div>
-    </header>
-  );
-}
-
-function Account({ session }: { session: SessionPayload }) {
+function Account({ session, stacked }: { session: SessionPayload; stacked?: boolean }) {
   const path = usePathname();
   const [hidePhoto, setHidePhoto] = useState(false);
   const label = accountLabel(session);
   const detail = session.name && session.email ? `${session.name}, ${session.email}` : label;
+  const role = session.role === "wgi" ? "Weidert" : "Client";
   useEffect(() => {
     setHidePhoto(false);
   }, [session.photo, session.email]);
@@ -262,7 +214,14 @@ function Account({ session }: { session: SessionPayload }) {
       ) : (
         <span className="account-mark" aria-hidden="true">{accountInitials(session)}</span>
       )}
-      <span className="account-label">{label}</span>
+      {stacked ? (
+        <span className="account-copy">
+          <span className="account-label">{label}</span>
+          <span className="account-meta">{session.email || role}</span>
+        </span>
+      ) : (
+        <span className="account-label">{label}</span>
+      )}
     </Link>
   );
 }
@@ -274,48 +233,143 @@ function Rail({ session, theme }: { session: SessionPayload | null; theme: "ligh
   const standIns = choices.filter((item) => item.standIn).length;
   const choose = (next: ClientScope) => setScope(next);
 
+  const place = scope === "all"
+    ? `${choices.length} clients${standIns ? `, ${standIns} stand-in${standIns === 1 ? "" : "s"}` : ""}`
+    : client.standIn
+      ? "Stand-in"
+      : client.place;
+  const clientName = scope === "all" ? "All clients" : client.name;
+
   return (
     <aside className={scope === "all" ? "rail" : "rail overview-rail"}>
-      <div className="client-switch">
-        <ClientMark id={scope === "all" ? "all" : client.id} />
-        <div>
-          {choices.length > 1 ? (
-            <Select
-              label="Open client"
-              value={scope}
-              onChange={(value) => choose(value as ClientScope)}
-              options={[
-                { value: "all", label: "All clients" },
-                ...choices.map((item) => ({ value: item.id, label: `${item.name}${item.standIn ? " (stand-in)" : ""}` })),
-              ]}
-            />
-          ) : (
-            <Link href={home}>{client.name}</Link>
-          )}
-          <small>
-            {scope === "all"
-              ? `${choices.length} clients${standIns ? `, ${standIns} stand-in${standIns === 1 ? "" : "s"}` : ""}`
-              : client.standIn
-                ? "Stand-in"
-                : client.place}
-          </small>
-        </div>
-      </div>
+      <ClientSwitcher
+        label={clientName}
+        place={place}
+        mark={scope === "all" ? "all" : client.id}
+        value={scope}
+        options={[
+          { value: "all", label: "All clients" },
+          ...choices.map((item) => ({ value: item.id, label: `${item.name}${item.standIn ? " (stand-in)" : ""}` })),
+        ]}
+        onChange={choose}
+        href={choices.length > 1 ? undefined : home}
+      />
       <RailNav />
-      {role === "wgi" ? (
-        <div className="rail-internal">
-          <p>Internal</p>
-          <HealthLink />
+      <div className="rail-bottom">
+        <PortalLinks />
+        <div className="rail-foot">
+          <div className="rail-user">
+            {session ? <Account session={session} stacked /> : null}
+            <AccountMenu role={role} theme={theme} />
+          </div>
         </div>
-      ) : null}
-      <div className="rail-foot">
-        {session ? <Account session={session} /> : null}
-        <AccountMenu role={role} theme={theme} />
-        <form action={signOut}>
-          <button className="sign-out" type="submit">Sign out</button>
-        </form>
       </div>
     </aside>
+  );
+}
+
+function PortalLinks() {
+  const path = usePathname();
+  const router = useRouter();
+  const { scope, allowed, setScope, role } = useAudience();
+  const fallback = allowed.find((id) => !clients[id].standIn) ?? allowed[0] ?? "pq";
+  const clientId = scope === "all" ? fallback : scope;
+  const items = [
+    {
+      label: "Client Overview",
+      on: false,
+      icon: LayoutDashboard,
+      open: () => { setScope(clientId); router.push("/"); },
+    },
+    {
+      label: "Client Data",
+      on: path === "/data",
+      icon: Database,
+      open: () => { setScope(clientId); router.push("/data"); },
+    },
+    ...(role === "wgi" && allowed.length > 1 ? [{
+      label: "All Clients Health",
+      on: path === "/wire",
+      icon: HeartPulse,
+      open: () => { setScope("all"); router.push("/wire"); },
+      soon: true,
+    }] : []),
+  ];
+
+  return (
+    <div className="rail-portals" role="group" aria-label="Portals">
+      <p>Portals</p>
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button key={item.label} type="button" className={item.on ? "on" : undefined} aria-current={item.on ? "page" : undefined} onClick={item.open}>
+            <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+            {item.label}
+            {"soon" in item ? <span className="rail-soon">Coming Soon</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ClientSwitcher({
+  label,
+  place,
+  mark,
+  value,
+  options,
+  onChange,
+  href,
+}: {
+  label: string;
+  place: string;
+  mark: ClientScope | "all";
+  value: ClientScope;
+  options: { value: string; label: string }[];
+  onChange: (value: ClientScope) => void;
+  href?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const body = (
+    <>
+      <ClientMark id={mark === "all" ? "all" : mark} />
+      <span className="client-switch-copy">
+        <strong>{label}</strong>
+        <small>{place}</small>
+      </span>
+      {href ? null : <ChevronDown size={16} aria-hidden="true" />}
+    </>
+  );
+  if (href) {
+    return <Link href={href} className="client-switch">{body}</Link>;
+  }
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button type="button" className="client-switch" aria-label="Open client">
+          {body}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="ui-select-menu" align="start" sideOffset={6}>
+          <div role="listbox" aria-label="Open client">
+            {options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="ui-select-option"
+                role="option"
+                aria-selected={option.value === value}
+                onClick={() => { onChange(option.value as ClientScope); setOpen(false); }}
+              >
+                <span>{option.label}</span>
+              </button>
+            ))}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -341,7 +395,7 @@ function ChooseClient() {
   );
 }
 
-function AccountMenu({ role, theme, mast, label }: { role: "wgi" | "client"; theme: "light" | "dark"; mast?: boolean; label?: string }) {
+function AccountMenu({ role, theme }: { role: "wgi" | "client"; theme: "light" | "dark" }) {
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(theme === "dark");
   const menuRef = useRef<HTMLDivElement>(null);
@@ -371,13 +425,8 @@ function AccountMenu({ role, theme, mast, label }: { role: "wgi" | "client"; the
 
   return (
     <div className="gear-wrap" ref={menuRef}>
-      <button type="button" className={mast ? "mast-user" : "gear"} aria-expanded={open} aria-haspopup="menu" aria-label={mast ? label : "Settings"} onClick={() => setOpen((value) => !value)}>
-        {mast ? label : (
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
-          </svg>
-        )}
+      <button type="button" className="gear" aria-expanded={open} aria-haspopup="menu" aria-label="Settings" onClick={() => setOpen((value) => !value)}>
+        <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
       {open ? (
         <div className="gear-menu" role="menu">
@@ -386,9 +435,6 @@ function AccountMenu({ role, theme, mast, label }: { role: "wgi" | "client"; the
               <Link href="/setup?part=profile" role="menuitem" onClick={() => setOpen(false)}>Update profile</Link>
               <Link href="/setup?part=roster" role="menuitem" onClick={() => setOpen(false)}>Update client roster</Link>
               <Link href="/onboarding" role="menuitem" onClick={() => setOpen(false)}>New Client Onboarding</Link>
-              {mast ? <Link href="/clients" role="menuitem" onClick={() => setOpen(false)}>Client Information</Link> : null}
-              {mast ? <Link href="/settings" role="menuitem" onClick={() => setOpen(false)}>Settings</Link> : null}
-              {mast ? <Link href="/" role="menuitem" onClick={() => setOpen(false)}>Legacy version</Link> : <Link href="/wire" role="menuitem" onClick={() => setOpen(false)}>Wireframe version</Link>}
             </>
           ) : null}
           <Link href="/enter" role="menuitem" onClick={() => setOpen(false)}>Choose a view</Link>
@@ -396,11 +442,9 @@ function AccountMenu({ role, theme, mast, label }: { role: "wgi" | "client"; the
             Dark mode
             <span className={dark ? "switch on" : "switch"} aria-hidden="true"><i /></span>
           </button>
-          {mast ? (
-            <form action={signOut}>
-              <button type="submit" role="menuitem">Sign out</button>
-            </form>
-          ) : null}
+          <form action={signOut}>
+            <button type="submit" role="menuitem">Sign out</button>
+          </form>
         </div>
       ) : null}
     </div>

@@ -46,7 +46,7 @@ function sourceKind(deal: AttributionDeal, config: AttributionConfig): "marketin
   for (const fallback of config.sourced.fallbackFields) {
     const next = tokens(deal.fields[fallback.field]);
     if (!next.length || next.every((token) => isUnknownToken(token, config.sourced.unknownValues))) continue;
-    return next.some((token) => isMarketing(token, fallback.marketingValues)) ? "marketing" : "known";
+    if (next.some((token) => isMarketing(token, fallback.marketingValues))) return "marketing";
   }
   return "unknown";
 }

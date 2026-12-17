@@ -24,6 +24,7 @@ export const pqIsoWeeks: IsoSpendWeek[] = [
   week("2026-11-23", "2026-11-29", "Nov 23", "", 1065.29, 2, 355.86, 4),
   week("2026-11-30", "2026-12-06", "Nov 30", "Week of Nov 30: includes Dec 1–6", 1274.69, 6, 189.78, 4),
   week("2026-12-07", "2026-12-13", "Dec 7", "", 1202.38, 4, 535.43, 6),
+  week("2026-12-14", "2026-12-20", "Dec 14", "Week of Dec 14: December 14 only", 97.1, 0, 0, 0),
 ];
 
 function week(

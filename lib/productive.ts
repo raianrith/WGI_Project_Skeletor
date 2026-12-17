@@ -1,4 +1,4 @@
-// Productive snapshot from raw_productive, pulled December 2, 2026.
+// Productive snapshot from raw_productive, pulled December 14, 2026.
 // Money is cents on the working budget (attributes.budget = true). Time is minutes.
 // Company links were not included in the extract, so Precision Quincy is the projects whose names say PQ.
 // Task rows are not in the extract.
@@ -19,7 +19,7 @@ export type ProductiveProject = {
   budgetedMinutes: number;
 };
 
-export const productivePulled = "December 2, 2026";
+export const productivePulled = "December 14, 2026";
 
 export const productiveProjects: ProductiveProject[] = [
   {
@@ -31,7 +31,7 @@ export const productiveProjects: ProductiveProject[] = [
     budgetCents: 9139200,
     invoicedCents: 7204400,
     pendingCents: 1934800,
-    workedMinutes: 12956,
+    workedMinutes: 13956,
     budgetedMinutes: 22044,
   },
   {
@@ -42,8 +42,8 @@ export const productiveProjects: ProductiveProject[] = [
     due: null,
     budgetCents: 0,
     invoicedCents: 843500,
-    pendingCents: 21000,
-    workedMinutes: 2470,
+    pendingCents: 820750,
+    workedMinutes: 4755,
     budgetedMinutes: 0,
   },
   {

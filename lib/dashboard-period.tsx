@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import { fileBounds } from "@/lib/pipeline";
-import { catalog, chipLabel, clampDate, previousSpan, rangeLabel, type Grain, type Span } from "@/lib/spans";
+import { fileBounds } from "@/lib/file-bounds";
+import { paidPlatformOrder, type PaidPlatformId } from "@/lib/paid";
+import { catalog, chipLabel, clampDate, dataSpan, getComparisonRange, rangeLabel, type Grain, type Span } from "@/lib/spans";
 
 type DashboardPeriod = {
   grain: Grain;
@@ -19,6 +20,8 @@ type DashboardPeriod = {
   setPeriodTo: (value: string) => void;
   setCompareFrom: (value: string) => void;
   setCompareTo: (value: string) => void;
+  platforms: PaidPlatformId[];
+  setPlatforms: (ids: PaidPlatformId[]) => void;
 };
 
 const DashboardPeriodContext = createContext<DashboardPeriod | null>(null);
@@ -30,18 +33,18 @@ export function DashboardPeriodProvider({ children }: { children: React.ReactNod
   const [periodTo, setPeriodTo] = useState(fileBounds.max);
   const [compareFrom, setCompareFrom] = useState(fileBounds.min);
   const [compareTo, setCompareTo] = useState(fileBounds.max);
+  const [platforms, setPlatformIds] = useState<PaidPlatformId[]>([...paidPlatformOrder]);
 
-  const current: Span = grain === "custom"
+  const listed: Span = grain === "custom"
     ? { id: "custom", label: rangeLabel(periodFrom, periodTo), from: periodFrom, to: periodTo }
     : catalog[grain].find((item) => item.id === periodId) ?? catalog[grain][catalog[grain].length - 1];
-  const previous: Span = grain === "custom"
-    ? { id: "compare", label: rangeLabel(compareFrom, compareTo), from: compareFrom, to: compareTo }
-    : previousSpan(current, grain);
+  const current = dataSpan(listed);
+  const previous = getComparisonRange(current, grain);
 
   const chooseGrain = (next: Grain) => {
     if (next === "custom" && grain !== "custom") {
-      const selected = catalog[grain].find((item) => item.id === periodId) ?? current;
-      const prior = previousSpan(selected, grain);
+      const selected = dataSpan(catalog[grain].find((item) => item.id === periodId) ?? current);
+      const prior = getComparisonRange(selected, grain);
       setPeriodFrom(clampDate(selected.from, fileBounds.min, fileBounds.max));
       setPeriodTo(clampDate(selected.to, fileBounds.min, fileBounds.max));
       setCompareFrom(clampDate(prior.from, fileBounds.min, fileBounds.max));
@@ -68,6 +71,8 @@ export function DashboardPeriodProvider({ children }: { children: React.ReactNod
     setPeriodTo,
     setCompareFrom,
     setCompareTo,
+    platforms,
+    setPlatforms: (next) => setPlatformIds(paidPlatformOrder.filter((id) => next.includes(id))),
   };
 
   return <DashboardPeriodContext.Provider value={value}>{children}</DashboardPeriodContext.Provider>;

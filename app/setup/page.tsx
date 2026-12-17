@@ -16,7 +16,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   }
   const part = (await searchParams).part;
   const mode = session.ready && part === "profile" ? "profile" : session.ready && part === "roster" ? "roster" : "all";
-  const selected = (session.clients ?? []).filter((id): id is ClientId => id === "pq" || id === "apex" || id === "northline");
+  const selected: ClientId[] = (session.clients ?? []).filter((id) => id === "pq" || id === "apex" || id === "northline");
   const title = mode === "profile" ? "Update Profile" : mode === "roster" ? "Update Client Roster" : session.ready ? "Your Account" : "Set Up Your Account";
   const detail = mode === "profile"
     ? "Change the name and photo on your Weidert sign-in."

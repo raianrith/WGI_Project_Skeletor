@@ -20,9 +20,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = jar.get("wgi360_theme")?.value === "dark" ? "dark" : "light";
   const savedScope = jar.get("wgi360_scope")?.value;
   const initialScope: ClientScope | undefined =
-    savedScope === "all" || savedScope === "pq" || savedScope === "apex" || savedScope === "northline" ? savedScope : undefined;
+    savedScope === "all" || savedScope === "pq" || savedScope === "apex" || savedScope === "northline" || savedScope === "viking" ? savedScope : undefined;
   return (
-    <html lang="en" data-theme={theme} className={inter.className}>
+    <html lang="en" data-theme={theme} className={inter.className} suppressHydrationWarning>
       <body>
         <Shell session={session} theme={theme} initialScope={initialScope}>{children}</Shell>
       </body>

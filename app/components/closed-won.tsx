@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDashboardPeriod } from "@/lib/dashboard-period";
-import { axisText, chipLabel, isSelectedSpan, trailingSpans } from "@/lib/spans";
+import { axisText, chipLabel, isSelectedSpan, rangeLabel, trailingSpans } from "@/lib/spans";
 import { compactCurrency, niceTicks } from "./ui/chart-axis";
-import { Select } from "./ui/select";
+import { HatchFill, HatchSwatch } from "./ui/hatch";
 import { attributionFor } from "@/config/attribution";
 import { clientPipelineChoices, clientSourceValues, closedDealsForClient } from "@/lib/client-deals";
 import { pipelineAllowed, summarize, type AttributionDeal, type ClosedSummary } from "@/lib/closed-won";
@@ -20,14 +20,19 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
   const catalog = clientSourceValues(clientId);
   const [pipelines, setPipelines] = useState<string[]>(pipelineCatalog.map((item) => item.id));
   const [sources, setSources] = useState<string[]>(catalog);
+  const [menu, setMenu] = useState<"pipeline" | "source" | null>(null);
+  const filterRef = useRef<HTMLDivElement>(null);
   const chosen = deals.filter((deal) => pipelines.includes(deal.pipeline) && sources.includes(dealSource(deal)));
   const nowDeals = chosen.filter((deal) => inWindow(deal, current.from, current.to));
   const thenDeals = chosen.filter((deal) => inWindow(deal, previous.from, previous.to));
   const now = summarize(nowDeals, config);
   const then = summarize(thenDeals, config);
-  const low = now.total.count < config.minClosedWonDeals;
-  const compare = !low;
+  const dealCount = now.total.count;
+  const empty = dealCount === 0;
+  const low = dealCount >= 1 && dealCount < config.minClosedWonDeals;
   const versus = `vs ${chipLabel(previous)}`;
+  const compare = true;
+  const closedNote = chipLabel({ ...current, label: rangeLabel(current.from, current.to) });
   const buckets = trailingSpans(grain, current).map((span, index) => {
     const rows = chosen.filter((deal) => inWindow(deal, span.from, span.to));
     return {
@@ -45,47 +50,72 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
   const ticks = niceTicks(peak);
   const scale = ticks[ticks.length - 1] || 1;
   const period = current.label;
+  const pipelineOptions = pipelineCatalog.map((item) => ({ value: item.id, label: item.label }));
+  const sourceOptions = catalog.map((item) => ({ value: item, label: sourceLabel(item) || "No source" }));
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (event: MouseEvent) => {
+      if (!filterRef.current?.contains(event.target as Node)) setMenu(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
 
   return (
     <figure className="chart exec-closed" onMouseLeave={() => setHot(null)}>
       <div className="won-head">
         <h3>Closed-won revenue</h3>
-        <div className="exec-pipeline-filters">
-          <Select
-            multiple
+        <div className="exec-pipeline-filters" ref={filterRef}>
+          <ClosedFilter
             label="Pipeline"
-            placeholder="All pipelines"
+            allLabel="All pipelines"
+            noneLabel="No pipelines"
+            noun="pipelines"
+            options={pipelineOptions}
             value={pipelines}
+            open={menu === "pipeline"}
+            onToggle={() => setMenu(menu === "pipeline" ? null : "pipeline")}
             onChange={setPipelines}
-            options={pipelineCatalog.map((item) => ({ value: item.id, label: item.label }))}
           />
-          <Select
-            multiple
+          <ClosedFilter
             label="Original traffic source"
-            placeholder="All sources"
+            allLabel="All sources"
+            noneLabel="No sources"
+            noun="sources"
+            options={sourceOptions}
             value={sources}
+            open={menu === "source"}
+            onToggle={() => setMenu(menu === "source" ? null : "source")}
             onChange={setSources}
-            options={catalog.map((item) => ({ value: item, label: sourceLabel(item) || "No source" }))}
           />
         </div>
       </div>
       <p className="mom-period">{period}</p>
       <div className="mom-kpis won-kpis">
-        <WonStat label="Closed-won" amount={now.total.amount} before={then.total.amount} versus={versus} compare={compare} />
-        <WonStat label="Influenced" amount={now.influenced.amount} before={then.influenced.amount} versus={versus} compare={compare} />
-        <WonStat label="Sourced" amount={now.sourced.amount} before={then.sourced.amount} versus={versus} compare={compare} />
+        <WonStat label="Closed-won" amount={now.total.amount} before={then.total.amount} versus={versus} compare empty={empty} />
+        <WonStat label="Influenced" amount={now.influenced.amount} before={then.influenced.amount} versus={versus} compare empty={empty} />
+        <WonStat label="Sourced" amount={now.sourced.amount} before={then.sourced.amount} versus={versus} compare empty={empty} />
         <div className="mom-stat">
           <span className="mom-stat-label">Source coverage</span>
-          <span className="mom-stat-value">{now.total.amount ? `${((now.total.amount - now.unknown.amount) / now.total.amount * 100).toFixed(1)}%` : "—"}</span>
+          <span className={empty ? "mom-stat-value is-muted" : "mom-stat-value"}>{now.total.amount ? `${((now.total.amount - now.unknown.amount) / now.total.amount * 100).toFixed(1)}%` : "—"}</span>
         </div>
       </div>
+      {empty ? <p className="won-empty-note">No deals closed {closedNote}.</p> : null}
       <div className="won-legend">
         <span><i className="sourced" />Sourced</span>
         <span><i className="influenced" />Influenced</span>
         <span><i className="touch" />No marketing touch</span>
-        <span><i className="unknown" />Source unknown</span>
+        <span><HatchSwatch id="unknown-hatch-legend" />Source unknown</span>
       </div>
-      {low ? <p className="won-banner">Only {now.total.count} closed-won {now.total.count === 1 ? "deal" : "deals"} in this view.</p> : null}
+      {low ? <p className="won-banner">{dealCount} closed-won {dealCount === 1 ? "deal" : "deals"} this period. Totals may swing widely.</p> : null}
       <div className="won-board">
         <div className="won-y" aria-hidden="true">
           {[...ticks].reverse().map((tick) => <span key={tick}>{compactCurrency(tick)}</span>)}
@@ -116,7 +146,9 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
                           ["touch", bucket.summary.noTouch.amount],
                           ["unknown", bucket.summary.unknown.amount],
                         ] as const).filter(([, amount]) => amount > 0).map(([name, amount]) => (
-                          <span key={name} className={`won-seg ${name}`} style={{ flexGrow: amount }} />
+                          name === "unknown"
+                            ? <HatchFill key={name} id={`unknown-hatch-${bucket.key}`} grow={amount} />
+                            : <span key={name} className={`won-seg ${name}`} style={{ flexGrow: amount }} />
                         ))}
                       </span>
                     ) : null}
@@ -146,13 +178,69 @@ export function ClosedWonCard({ clientId }: { clientId: string }) {
   );
 }
 
-function WonStat({ label, amount, before, versus, compare }: { label: string; amount: number; before: number; versus: string; compare: boolean }) {
+function ClosedFilter({ label, allLabel, noneLabel, noun, options, value, open, onToggle, onChange }: {
+  label: string;
+  allLabel: string;
+  noneLabel: string;
+  noun: string;
+  options: { value: string; label: string }[];
+  value: string[];
+  open: boolean;
+  onToggle: () => void;
+  onChange: (value: string[]) => void;
+}) {
+  const all = options.length > 0 && value.length === options.length;
+  const button = all
+    ? allLabel
+    : value.length === 0
+      ? noneLabel
+      : value.length === 1
+        ? options.find((item) => item.value === value[0])?.label ?? allLabel
+        : `${value.length} ${noun}`;
+  return (
+    <div className="pipe-filter">
+      <button type="button" className="pipe-button" aria-label={`${label}, ${button}`} aria-haspopup="dialog" aria-expanded={open} onClick={onToggle}>
+        <span>{button}</span>
+        <Chevron />
+      </button>
+      {open ? (
+        <div className="pipe-menu" role="group" aria-label={label}>
+          <label>
+            <input
+              type="checkbox"
+              checked={all}
+              ref={(node) => { if (node) node.indeterminate = value.length > 0 && !all; }}
+              onChange={() => onChange(all ? [] : options.map((item) => item.value))}
+            />
+            {allLabel}
+          </label>
+          {options.map((item) => (
+            <label key={item.value || "none"}>
+              <input
+                type="checkbox"
+                checked={value.includes(item.value)}
+                onChange={() => onChange(value.includes(item.value) ? value.filter((entry) => entry !== item.value) : [...value, item.value])}
+              />
+              {item.label}
+            </label>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Chevron() {
+  return <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+function WonStat({ label, amount, before, versus, compare, empty = false }: { label: string; amount: number; before: number; versus: string; compare: boolean; empty?: boolean }) {
   const change = before ? ((amount - before) / before) * 100 : amount > 0 ? null : undefined;
   return (
     <div className="mom-stat">
       <span className="mom-stat-label">{label}</span>
-      <span className="mom-stat-value" tabIndex={0} aria-label={pipelineMoney(amount)}>
-        {compactMoney(amount)}
+      <span className={empty ? "mom-stat-value is-muted" : "mom-stat-value"} tabIndex={0} aria-label={empty ? "$0" : pipelineMoney(amount)}>
+        {empty ? "$0" : compactMoney(amount)}
         <span className="mom-exact" role="tooltip">{pipelineMoney(amount)}</span>
       </span>
       {compare ? (

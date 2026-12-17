@@ -1,5 +1,8 @@
 import deals from "./pipeline-deals.json";
+import { fileBounds } from "./file-bounds";
 import { monthName } from "./paid";
+
+export { fileBounds };
 
 export type DealStatus = "open" | "won" | "lost";
 
@@ -21,6 +24,23 @@ export type PipelineDeal = {
 };
 
 export const pipelineDeals = deals as PipelineDeal[];
+
+if (typeof window === "undefined") {
+  const closedWonByYear = new Map<string, { count: number; amount: number }>();
+  for (const row of pipelineDeals) {
+    if (row.status !== "won" || !row.closed) continue;
+    const year = row.closed.slice(0, 4);
+    const bucket = closedWonByYear.get(year) ?? { count: 0, amount: 0 };
+    bucket.count += 1;
+    bucket.amount = Math.round((bucket.amount + row.amount) * 100) / 100;
+    closedWonByYear.set(year, bucket);
+  }
+  const closedWonLine = [...closedWonByYear.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([year, bucket]) => `${year}: ${bucket.count} deals, ${bucket.amount}`)
+    .join("; ");
+  console.log(`[pq closed-won] ${closedWonLine}`);
+}
 
 export const pipelineChoices = [
   { id: "all", label: "All Pipelines" },
@@ -110,8 +130,6 @@ export const pipelineCompareLabel: Record<PipelineCompare, string> = {
   same: "Same Period Last Year",
   custom: "Custom Dates",
 };
-
-export const fileBounds = { min: "2025-06-19", max: "2026-12-07" };
 
 const sourceLabels: Record<string, string> = {
   OFFLINE: "Offline",

@@ -1,4 +1,9 @@
-export type ClientId = "pq" | "apex" | "northline";
+export type ClientId = "pq" | "apex" | "northline" | "viking";
+export type WarehouseId = Exclude<ClientId, "viking">;
+
+export function warehouseId(id: ClientId): WarehouseId {
+  return id === "viking" ? "northline" : id;
+}
 export type Audience = "client" | "strategist";
 
 export type Decision = {
@@ -58,9 +63,15 @@ export const clients: Record<
     standIn: true,
     place: "Stand-in account",
   },
+  viking: {
+    id: "viking",
+    name: "Viking Masek",
+    standIn: true,
+    place: "Stand-in account",
+  },
 };
 
-const decisions: Record<ClientId, Record<string, Decision>> = {
+const decisions: Record<WarehouseId, Record<string, Decision>> = {
   pq: {
     "/home": {
       heading: "Two Sources Are Held",
@@ -238,7 +249,7 @@ const decisions: Record<ClientId, Record<string, Decision>> = {
 };
 
 export function decisionFor(client: ClientId, path: string): Decision {
-  const table = decisions[client];
+  const table = decisions[warehouseId(client)];
   return table[path] ?? table["/"];
 }
 

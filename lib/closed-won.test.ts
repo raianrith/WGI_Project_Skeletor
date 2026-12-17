@@ -59,8 +59,13 @@ test("unknown when the source stays blank or offline and there is no marketing f
   assert.equal(classifyDeal(deal({ hs_analytics_source: null }), plain), "unknown");
 });
 
-test("no marketing touch when the source is known and there is no earlier contact date", () => {
-  const row = deal({ hs_analytics_source: "OFFLINE", lead_source__f_pipedrive_: "Incoming phone call" });
+test("offline with a non-marketing lead and no contact date stays source unknown", () => {
+  const row = deal({ hs_analytics_source: "OFFLINE", lead_source__f_pipedrive_: "Incoming email" }, []);
+  assert.equal(classifyDeal(row, config), "unknown");
+});
+
+test("a known source with no earlier contact date is no marketing touch", () => {
+  const row = deal({ hs_analytics_source: "DIRECT_TRAFFIC" }, []);
   assert.equal(classifyDeal(row, config), "no_touch");
 });
 
@@ -71,9 +76,9 @@ test("deals with no associated contacts are not influenced", () => {
   assert.equal(classifyDeal(direct, plain), "no_touch");
 });
 
-test("a known non-marketing fallback is not source unknown", () => {
-  const row = deal({ hs_analytics_source: "OFFLINE", lead_source__f_pipedrive_: "Service Visit" });
-  assert.equal(classifyDeal(row, config), "no_touch");
+test("a non-marketing lead does not turn an offline source into a known touch", () => {
+  const row = deal({ hs_analytics_source: "OFFLINE", lead_source__f_pipedrive_: "Service Visit" }, []);
+  assert.equal(classifyDeal(row, config), "unknown");
 });
 
 test("buckets sum to the closed-won total", () => {

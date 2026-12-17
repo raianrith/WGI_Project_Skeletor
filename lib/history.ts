@@ -1,5 +1,4 @@
-import type { ClientId } from "./sample";
-import { money } from "./sample";
+import { money, warehouseId, type ClientId, type WarehouseId } from "./sample";
 
 export type WindowId = "week" | "month" | "half";
 
@@ -33,7 +32,7 @@ export type Slice = {
   microsoft: number;
 };
 
-const book: Record<ClientId, Record<WindowId, { current: Slice; previous: Slice }>> = {
+const book: Record<WarehouseId, Record<WindowId, { current: Slice; previous: Slice }>> = {
   pq: {
     week: {
       current: row(1321, 175, 4120, 4, 3180, 2350, "48%", "1m 42s", 491, 5080, "4.8", 4820, 18, 640, "1.4%", 4, 186000, 8, 1065, 0, 256),
@@ -109,7 +108,7 @@ function row(
 }
 
 export function slice(client: ClientId, window: WindowId, which: "current" | "previous"): Slice {
-  return book[client][window][which];
+  return book[warehouseId(client)][window][which];
 }
 
 /** Precision Quincy contacts created in America/Chicago with original source ORGANIC_SEARCH.
@@ -193,7 +192,7 @@ export function centsChange(current: number | null, previous: number | null): st
 
 export const monthLabels = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 
-export const monthlyCost: Record<ClientId, number[]> = {
+export const monthlyCost: Record<WarehouseId, number[]> = {
   pq: [0, 0, 4822, 5141, 5368, 4923],
   apex: [40200, 43800, 47100, 51000, 54100, 62400],
   northline: [22100, 24000, 26800, 30100, 33400, 31200],

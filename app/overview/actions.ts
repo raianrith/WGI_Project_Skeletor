@@ -1,6 +1,6 @@
 "use server";
 
-import { addBudgetLine as storeLine, hideBudgetCategory as hideCategory, readBudgetState, removeBudgetLine as dropLine, updateBudgetLine, type BudgetLine, type BudgetState } from "@/lib/budgets";
+import { addBudgetLine as storeLine, hideBudgetCategory as hideCategory, readBudgetState, removeBudgetLine as dropLine, setBudgetPlacement, updateBudgetLine, type BudgetLine, type BudgetState } from "@/lib/budgets";
 import { readLifecycleDays, type LifecycleDay } from "@/lib/lifecycle";
 import { currentSession } from "@/lib/current-session";
 import type { ClientId } from "@/lib/sample";
@@ -49,9 +49,17 @@ export async function saveBudgetLine(input: { clientId: string; id?: string; nam
     return { error: "Set a start date and an end date.", ...saved };
   }
 
-  const line = { id: input.id && /^[0-9a-f-]{36}$/i.test(input.id) ? input.id : crypto.randomUUID(), name, amount, from, to };
-  if (input.id && line.id !== input.id) return { error: "That line item cannot be saved.", ...saved };
+  const id = input.id && /^[0-9a-f-]{36}$/i.test(input.id) ? input.id : crypto.randomUUID();
+  if (input.id && id !== input.id) return { error: "That line item cannot be saved.", ...saved };
+  const existing = input.id ? saved.lines.find((row) => row.id === id) : undefined;
+  const line = { id, name, amount, from, to, archived: existing?.archived ?? false };
   return input.id ? updateBudgetLine(input.clientId, line) : storeLine(input.clientId, line);
+}
+
+export async function placeBudgetLine(input: { clientId: string; id: string; archived: boolean; from: string; to: string }): Promise<{ error: string } & BudgetState> {
+  if (!(await staff())) return { error: "Sign in as Weidert to edit a budget.", ...empty };
+  if (!isClient(input.clientId) || !/^[0-9a-f-]{36}$/i.test(input.id)) return { error: "That line item cannot be saved.", ...(isClient(input.clientId) ? await readBudgetState(input.clientId) : empty) };
+  return setBudgetPlacement(input.clientId, input.id, input.archived, input.archived ? undefined : { from: input.from, to: input.to });
 }
 
 export async function deleteBudgetLine(clientId: string, id: string): Promise<BudgetState> {
